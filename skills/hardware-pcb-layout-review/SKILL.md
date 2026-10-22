@@ -10,7 +10,7 @@ description: Guide and review PCB placement, routing, copper, return paths, and 
 本 Skill 用于低压嵌入式、MCU 控制、传感器采集、电源管理、模拟前端和通信接口板的 Stage 5–6 PCB Layout / Routing 协作：
 
 1. **Mode A — Layout Preflight**：确认正式布局前的制造、机械、封装、原理图门禁和规则基线。
-2. **Mode B — PCB Layout / Routing Work**：逐步指导 Placement / Routing，并正式审查布局、关键路径、布线、回流、过孔和铺铜。
+2. **Mode B — PCB Layout / Routing Work**：联合指导 Placement / Routing、回流、过孔与铺铜，并按任务范围执行局部或正式整板审查。
 高压、射频、复杂高速数字、隔离电源、汽车、医疗、安规、HDI 或刚挠结合项目只能复用本 Skill 的通用部分，必须增加专项方法、checklist、标准和有资质的审查。
 
 本 Skill 只维护方法、判断逻辑、风险分类、输出结论和能力边界。逐项检查使用：
@@ -27,11 +27,14 @@ description: Guide and review PCB placement, routing, copper, return paths, and 
 | 用户请求                                                        | 模式                                      | 必需结论                                              |
 | ----------------------------------------------------------- | --------------------------------------- | ------------------------------------------------- |
 | 是否可开始布局、规则准备                                                | **Mode A — Layout Preflight**           | `批准开始正式布局` / `不批准开始正式布局`                          |
-| “现在先摆什么？”、“哪些器件必须靠近？”、“下一步移动哪些器件？”或逐步完成布局                   | **B1 — Interactive Placement Guidance** | 工程指导；不要求每轮给出正式阶段门结论                               |
-| “下一根线先走什么？”、“当前模块先走哪些网络？”或逐步解决 routing conflict                 | **B2 — Interactive Routing Guidance**  | 工程指导；不要求每轮给出正式阶段门结论                               |
-| 已有 Placement / Routing Evidence 的布局、布线、铺铜、回流或 PCB 图片正式/明确审查 | **B3 — Layout / Routing Review**        | `可进入 PCB Release Review` / `修改后复审` / `存在高风险，停止推进` |
+| “现在先摆什么？”、“哪些器件必须靠近？”或完成当前模块布局                   | **B1 — Interactive Placement Guidance** | 工程指导；不要求每轮给出正式阶段门结论                               |
+| “下一根线先走什么？”、“完成当前模块布局布线”或解决 routing conflict                 | **B2 — Interactive Routing Guidance**，按需结合 B1 | 工程指导；不要求每轮给出正式阶段门结论                               |
+| 检查某个模块、局部网络、关键走线、过孔或回流路径 | **Scoped Review**，按范围使用 B3 方法 | 当前范围内的结论、问题、动作与实质限制；无整板阶段门结论 |
+| 用户明确要求正式整板 Layout / Routing 审查，或实际阶段门任务需要 | **B3 — Formal Layout / Routing Review** | `可进入 PCB Release Review` / `修改后复审` / `存在高风险，停止推进` |
 
 跨正式审查模式的 Stage 5–6 请求按 A → B3 顺序处理并分别给出阶段门结论，后续证据不能抵消前一阶段的阻断项。B1 / B2 可在 Mode B 内的任意合理 Placement / Routing 增量中使用，不应被强制包装为 Formal Review。
+
+Scoped Review 是既有 B3 方法的限定范围使用，不新增 Mode，也不因用户说“审查”或提供 PCB 图片就升级为 Formal Review。Stage 7 因 design delta 调用的 scoped B3 review 同样只覆盖受影响范围，制造放行职责仍由 PCB Release Skill 维护。
 
 ## 3. 最小上下文
 
@@ -79,7 +82,7 @@ description: Guide and review PCB placement, routing, copper, return paths, and 
 
 规则表示优先使用紧凑表格或等价结构，使用户不需要从散文中重新拼装配置。字段可按规则类型调整，通常应让 `Rule`、`Scope`、`Value / Range / Setting`（含单位）、`Why it exists`、`Exception / Priority / Note` 清楚可见；使用 Net Class、Differential Pair Class 或 Object Class 时，列出当前可靠 evidence 已确认的实际 members，无法可靠确认的成员标记为 `待 Project / netlist / EDA evidence 核对`，不得猜测。存在重叠规则时，应明确 default rule、exception rule 及其覆盖 / priority 关系；不要求所有规则使用数字 Priority，也不要求所有规则都建立 Class。
 
-第一次建立 rule baseline 时，可以一次性给出完整的 **minimal applicable rule set**，不要求 one-rule-per-turn，也不套用 B1 的一次一个 Placement 变更。只展开当前项目真正适用且通过 Rule Necessity 判断的约束。普通项目中 Clearance、Width、Routing Via Style、Component Clearance，以及使用 polygon / copper pour 时的 Polygon Connect Style 等可能常见；Differential Pair、Impedance、Length / Matched Length、creepage / isolation、Board Outline / mechanical clearance、hole / drilling、mask / paste / silkscreen 或其他特殊制造约束只在项目需求、资料或制造基线实际触发时展开。这些只是 examples，不是固定分类或强制清单。
+第一次建立 rule baseline 时，可以一次性给出完整的 **minimal applicable rule set**，不要求 one-rule-per-turn。只展开当前项目真正适用且通过 Rule Necessity 判断的约束。普通项目中 Clearance、Width、Routing Via Style、Component Clearance，以及使用 polygon / copper pour 时的 Polygon Connect Style 等可能常见；Differential Pair、Impedance、Length / Matched Length、creepage / isolation、Board Outline / mechanical clearance、hole / drilling、mask / paste / silkscreen 或其他特殊制造约束只在项目需求、资料或制造基线实际触发时展开。这些只是 examples，不是固定分类或强制清单。
 
 后续 Incremental Configuration 默认只回答 `Current decision + 必要理由 + 直接受影响的 exception / existing rule`；例如用户只问 Default Width 能否调整，不重新输出无关的 Clearance、Via、Polygon、Board Edge 或 power / reference rules。仅在用户要求一步一步、当前 UI 状态不清楚、Scope 命中异常、Priority / overlap 冲突、截图操作判断或配置需要 feedback loop 时，采用逐步交互。
 
@@ -91,48 +94,50 @@ Layout Preflight 不要求初始 DRC。用户可以使用 Altium 在线规则检
 
 ## 6. 模式 B 方法
 
+### 联合施工与合理工作单元
+
+按工程耦合关系、已知信息和风险选择施工单元：默认一次给出当前证据支持、完整连贯且可执行的工作，可覆盖相关 cluster、整个模块或跨模块关键路径，不机械限定为一个器件、一条线或一个 Via，也不要求每轮完成整个模块。用户明确要求细步操作、关键事实未决或实际冲突需要反馈时，再缩小相关施工单元。
+
+施工规划贯穿 B1 / B2，按当前进度使用以下方法，不要求每轮从整板重新开始：
+
+1. **整板规划**：根据已确认机械锚点、连接器、功能分区、主要信号流与电源架构确定宏观布局。
+2. **提前识别关键约束**：使用下文既有 Routing Criticality / Dominant Constraint 与 `Reserve globally, route locally`，识别关键电流环路、敏感路径、参考面和跨模块走线空间，在摆放相关器件前预留它们。
+3. **模块联合施工**：把锚定器件与相关支持器件的布局、关键布线、必要 GND / Via、局部回流及铜形状一起规划；实际布线暴露耦合冲突时，按 Placement reopen 局部调整。符合预留约束的普通器件和附近 Ordinary routes 可一起完成。
+4. **跨模块连接**：利用已预留空间连接模块并完成其他网络，保护关键路径与 reference / return continuity。
+5. **整板收尾与 Review**：完成适用的 GND / polygon、由用户 Repour、处理铜岛、细颈及局部冲突，再按请求范围审查设计质量。局部施工依赖铜连接时可提前局部检查，不必等到收尾才发现回流问题。
+
+以上是连续工程方法，不新增 Stage 或 Gate，不改变 Workflow 的 Stage 5/6/7 进入、退出及授权转换条件。规划可提前覆盖后续耦合，实际施工遵循当前阶段权限；具体 topology、Datasheet 与工程约束优先，不强制所有模块采用相同顺序。
+
+### Datasheet 驱动的主动约束识别
+
+指导当前模块前，先使用已有有效 Project facts 与 Layout 结论识别特殊约束；仅对当前决策尚需核实的部分按需读取该实际器件的官方 Datasheet / Application Note / Layout Guidelines。不要等用户完成施工后才检查影响布局的关键路径、空间和接地要求。
+
+将资料中的要求转为“约束及来源 → 工程原因 → 具体布局 / 布线 / GND / Via 动作 → 完成后需核对的对象”，说明作用于哪些已确认器件或路径。区分资料明确要求与当前设计的工程建议；不止说“靠近”“缩短”“注意回流”，也不凭通用经验猜测器件 Pin/Net 或强制接地方式。下文 archetype 只是识别提示，不是所有项目必做的专项 Checklist，不为每颗芯片另建 Skill。
+
+### 证据使用与交互节奏
+
+证据充分性、失效触发、结论继承与受限继续统一按 [AI Context Guide](../../docs/AI_Context_Guide.md) 第 7–8 节执行。B1 / B2 / Scoped Review 先复用仍有效的层叠、连接、当前截图、用户确认和已接受布局结论，直接给出有依据的动作；不把“下一张截图”或重复确认已关闭事项作为固定回合步骤。
+
+仅当缺失信息实质影响当前决策、具体连接、风险验证或正式验收，且无法从已有来源取得时，集中说明当前可识别的最小相关证据需求及用途；截图只是可选证据形式。关键 topology / Pin/Net 未决时，暂缓依赖它的具体指令，同时推进可靠的空间预留、几何指导或其他不受影响部分。完成后说明真正需要核对的对象，不把施工建议当作实现已验证。
+
 ### B1 — Interactive Placement Guidance
 
 适用于用户询问当前先摆什么、模块内部如何摆、哪些器件必须靠近、哪些可以稍远、下一步移动什么、哪些先不要动，或要求一步一步完成布局。它是基于用户提供的当前事实、截图和器件/资料的工程指导，不替代 `.PcbDoc`、不证明 EDA 实现，也不要求每轮形成正式审查结论。
 
-按以下顺序推进，除非当前证据表明应先解决明确冲突：
-
-```text
-已确认的机械锚点
-        ↓
-外部连接器 / 用户可操作器件
-        ↓
-宏观功能区
-        ↓
-关键模块锚定器件
-        ↓
-暂定宏观布局冻结
-        ↓
-一次处理一个关键模块
-        ↓
-布局敏感的局部 cluster
-        ↓
-普通支持器件
-        ↓
-测试点 / 指示器 / 丝印
-        ↓
-可开始布线
-```
-
-“暂定宏观布局冻结”不是永久锁定；仅当出现机械冲突、关键环路冲突、热冲突或布线不可能等合理原因时，重新打开宏观布局。
+按联合施工方法，从当前尚未解决的布局关系推进；机械锚点、连接器、功能区与关键模块位置确定后可暂定宏观布局冻结。“暂定宏观布局冻结”不是永久锁定；出现机械、关键环路、热或布线冲突时，按 Placement reopen 处理，不要求全部普通器件摆完才考虑关键布线。
 
 指导具体模块时，优先明确：
 
 1. Anchor device、must-stay-close cluster，以及每个关键 capacitor / resistor / support component 对应的 pin 或功能。
 2. 必须最短的 current loop / sensitive path、noisy side 与 quiet side。
-3. 可稍远的器件、暂时不要摆的 ordinary support components，以及所需的相对 placement envelope / routing space。
-4. 当前 `Keep fixed`、`Move now`、`Move next`、`Do not move yet`。
+3. 所需的相对 placement envelope、关键布线通道、GND / Via 落点与回流空间，以及可一起完成或确需后置的 ordinary support components。
+4. 当前保持固定与需联合调整的器件、关键路径及实施顺序；仅在确有依赖时说明哪些后做或暂不移动。
 
 Placement envelope 只根据 footprint、机械间隙、布线空间、热要求与装配/探测可达性做相对或粗略判断；不得虚构具体毫米尺寸。布局敏感支持器件应早摆，普通非敏感支持器件可后摆。常见前者包括去耦电容、反馈电阻、补偿 RC、bootstrap 电容、电流采样电阻、栅极电阻、晶振负载电容、端接和 ESD / protection 器件。
 
 电气/机械关系优先于视觉对齐/对称，后者又优先于飞线外观。飞线可作为辅助信息，但不得为缩短或整齐飞线而破坏去耦、反馈、关键电流环路、保护位置、晶振 cluster 或高阻模拟 cluster。
 
-每次协作优先只完成一个有意义的 Placement 变更：用户提供当前截图 → 审查当前 cluster → 已接受器件暂定冻结 → 进入下一 cluster。不要要求用户先一次摆完几十个器件。
+已接受且仍有效的布局关系暂定保留；当前施工单元的相关器件、关键布线与回流可联合指导，不以逐器件截图确认作为进入下一项的条件。
 
 相对位置难以文字表达时，可使用 top-view ASCII PCB sketch 或模块内部 Placement sketch；它们仅为 conceptual、not to scale、not EDA evidence，只表达相对位置、方向和功能关系，不能证明实际间隙、线宽、网络连通、DRC 或机械尺寸。
 
@@ -144,8 +149,10 @@ Placement envelope 只根据 footprint、机械间隙、布线空间、热要求
 | Charger / power-path IC | 输入、储能/去耦、功率路径与电池/负载端按功能流向紧凑；保留热与大电流布线空间。 |
 | Load switch / eFuse | 保护/控制器靠近受保护电源路径；输入/输出去耦和电流路径短、直接。 |
 | Protected external interface | 连接器入口先经过 ESD / protection；保护回路短，并与内部敏感区域分开。 |
-| Analog / high-impedance region | 输入与反馈/偏置 cluster 紧凑、远离 noisy side；保留安静参考与回流空间。 |
-| Clock / crystal region | 晶体与 load capacitors 靠近相关器件引脚；远离开关节点、大电流和噪声路径。 |
+| Precision analog / ADC / reference / high-impedance region | 按实际 ADC、参考源、运放或仪表放大器资料核对输入、反馈、参考驱动、滤波与去耦路径；结合采样瞬态、耦合或漏电风险组织局部回路，预留安静参考与回流，不默认分割模拟地。 |
+| Clock / crystal region | 按实际振荡器及芯片资料组织晶体、load capacitors 与局部回流，限制环路和噪声耦合；保留所需禁布空间。 |
+| Differential / high-speed interface | 按实际接口约束预留成对路径、参考面和换层回流，避免参考中断；不默认给所有数字网络增加等长或阻抗要求。 |
+| RF module antenna region | 对实际模组（如 ESP32 模组）按官方天线位置、板边与各层禁布要求预留空间，避免铜或器件影响天线；特殊 Via / Ground 要求按具体资料处理，不外推为通用规则。 |
 
 ### B2 — Interactive Routing Guidance
 
@@ -198,11 +205,15 @@ Return planning is early; GND implementation is flexible。若 local GND via、c
 
 ### B3 — Layout / Routing Review
 
+先按第 2 节区分 Scoped Review 与 Formal Review。局部请求只检查目标及实质影响它的相邻耦合、参考面或回流；从下列方法和 Core Checklist 选择适用内容，不默认从板框查起，不输出完整 Checklist 或整板阶段门结论。只报告当前可支持的结论、已确认问题及依据、具体修改动作，以及实质影响判断的未核对项。发现范围外依赖时明确受影响判断与必要证据，不擅自扩大为整板审查。
+
+正式整板 B3 使用完整适用的 PCB Layout Checklist：
+
 1. 先确认审查对象、PCB / Git 版本、视图类型和证据限制。
 2. 从板框、安装孔、连接器、机械边界和功能分区开始检查布局。
 3. 结合项目需求检查关键电源、模拟、晶振、高速、MOSFET、保护、热和测试可达性。
 4. 检查关键电流环路、敏感路径、回流连续性、换层、过孔、细颈和铺铜策略。
-5. 用户在相关修改后执行 Repour，并提供需要复审的当前证据。
+5. 用户在相关修改后执行 Repour；按 AI Context Guide 判断已有证据与必要增量是否足以支持当前复审结论，不机械重取全部视图。
 6. 将需要跨回合追踪的重要问题写入 `docs/pcb_review.md`，普通即时建议不强制沉淀。
 
 本正式 Review 不要求 DRC 作为默认输入，也不要求保存中间 DRC 记录。具体逐项顺序以 PCB Layout Checklist 为准。
@@ -217,48 +228,32 @@ Return planning is early; GND implementation is flexible。若 local GND via、c
 
 ## 8. 输出格式
 
-### B1 — Interactive Placement Guidance
+### B1 / B2 — 工程施工指导
+
+按实际施工单元组织输出，可合并布局与布线说明；以下是提示，不是每轮必填字段：
 
 ```text
-Current placement goal
+Current work unit / objective
 
-Keep fixed
+Critical constraints / reasons / space to reserve
 
-Move now
+Coordinated placement / routing actions
+<Keep fixed, move / route now, relevant order or conflict resolution>
 
-Move next
+GND / via / return / copper plan
 
-Do not move yet
+Placement reopen — only if needed, with reason
 
-Critical relationships
+Completion checks / material limitations
 
-Optional ASCII top-view
-
-What screenshot / evidence to provide next
+Minimum missing evidence — only if a current decision or verification needs it
 ```
 
-该模板不要求完整 Findings table 或 Stage Gate conclusion。
+需要时可附概念 sketch。无关字段省略，不要求 Formal Findings table、Stage Gate result、full-board checklist 或每轮持久化。
 
-### B2 — Interactive Routing Guidance
+### Scoped Review
 
-```text
-Current routing objective
-
-Protect / reserve
-
-Route now
-
-Yield / crossover candidate
-
-Return / layer note
-
-Placement reopen
-<No / local reopen + reason>
-
-Next evidence
-```
-
-无关字段可以省略；该模板不要求 Formal Findings table、Stage Gate result 或 full-board checklist。
+简洁输出“当前范围与可支持结论 → 已确认问题及依据 → 具体施工动作 → 实质限制 / 必要证据”。无问题可明确说明，但不得将局部未见问题升级为整板通过；不要求正式审查表格。
 
 ### Formal Review（A、B3）
 
