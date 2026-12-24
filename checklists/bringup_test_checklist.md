@@ -31,7 +31,7 @@
 
 ## 3. 验证证据分层
 
-Firmware 验证方法见 [Firmware Skill](../skills/hardware-firmware-development/SKILL.md)；本节只检查证据层级没有混用。
+Firmware 验证方法见 [Firmware Skill](../.agents/skills/hardware-firmware-development/SKILL.md)；本节只检查证据层级没有混用。
 
 - [ ] 静态检查、compile、flash、实板功能与系统 / 性能验证分别记录；未执行层级保持 Pending / 未验证。
 - [ ] 适用时关联 Hardware Revision、Firmware version / Commit、build configuration / binary identity 与测试条件。

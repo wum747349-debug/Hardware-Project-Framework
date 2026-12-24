@@ -1,0 +1,3 @@
+interface:
+  display_name: "PCB 工程设计与验证"
+  short_description: "执行电路、原理图、布局布线、铺铜检查和嘉立创同板交付验证"

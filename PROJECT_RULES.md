@@ -1,45 +1,25 @@
-# PROJECT_RULES
+# 通用规则
 
-## 1. 仓库身份与当前状态
+一个项目只有一个活动权威仓库。框架提供方法，示例、历史、规划与其他项目不能提供默认设计值。项目沿已核实的固定版本工作，禁止跟随 main。正式初始化只用已发布版本，开发绑定限明确的评估或自测。采用与发布分别授权。保留原项目与迁移源，不重写历史，不移动基线标签。
 
-本仓库当前身份是 `wum747349-debug/Hardware-Project-Framework`；Repository Architecture Migration 已关闭，Framework v1.0.0 已发布，仓库进入 Normal Framework Maintenance。旧 Repository identity 仍可作为历史 provenance 或既有 Project 的 immutable binding 保留，不因 Rename 或新 Release 自动改写。
+## 决策与执行
 
-Framework 定义硬件项目的方法和契约，不作为真实 Project 的活动事实源。当前 `projects/` 中的内容属于 Legacy Migration Source；在各项目完成独立仓库验证和 Authority Cutover 前不得删除，也不得被提取为 Framework 默认器件、网络、规则值、板框或制造参数。
+| 情况 | 处理原则 |
+| --- | --- |
+| 产品目标、关键方案 | AI 提供依据、推荐方案与影响。用户决定产品需求、电路拓扑、保护策略、外部接口、影响方案的关键器件，以及重要成本或机械边界变化。已确认决定直接继承。 |
+| 普通工程工作 | AI 自主查资料、计算、等效选料、核库件、绘图、布局选优、布线、铺铜、检查、排错、返工和复验。用户可主动参与，接手时分清固定和可调整对象。 |
+| 授权与安全 | 整体授权已覆盖的阶段连续推进。技术就绪不扩大授权。只读审查不改图、重铺或试写。账号、模式、共享环境、权限扩大、潜在覆盖及制造动作由用户控制。仅暂停受影响操作。 |
+| 工具与证据 | 优先自行取得可用数据。仅在用户操作明显更快捷可靠或需要其决定时请求最小协作。工具结果、工程判断、独审结论与实物验证分别表述。 |
 
-## 2. Framework / Project 权威边界
+实物焊接、通电、测量与调试由用户实施。AI 准备方法、解释数据。无可靠接口或同版导出不得声称解析工程或运行检查。图片无法证明精确连接、规则、铜和 DRC。制造极限不能直接当设计目标。采购、制造放行、下单各自授权。
 
-Framework Repository 保存：通用运行规则、项目结构标准、八阶段 Workflow、AI Context Routing、Bootstrap 与 Gate 1.5、Template、Skill、Checklist、Validator、Changelog、Migration Guide，以及后续阶段建立的轻量 Reference Project。
+## 工具与恢复
 
-正式 Standalone Project Repository 保存：项目身份、当前阶段、需求、设计事实、器件决策、项目资料、EDA 权威源、BOM、Review、Manufacturing、Bring-up、Test、Revision，以及自己的 Git history、issue 和 release。
+通用工程方法与工具操作说明分离。嘉立创专业版优先复用官方 MCP、CLI 和编辑器 API，按本机版本的帮助、文档与回读确认。Altium Designer 按实际可用接口、解析器及同版导出取证。清除规则、Skill、模板和清单中一律由用户运行 EDA 的假设，也不推定任何工具天然可用。
 
-必须遵守：
+写入前核实授权、模式、空间和目标身份，保持单一写入者。切换目标、关键写入与异常恢复时重新核实。同一会话连续普通操作复用有效确认。超时或部分成功先回读当前与保存状态，只补明确缺项。目标不符、意外删除、关键位置漂移或保存冲突时停写，保存现场并定位原因。不得擅改共享配置或关闭用户窗口。
 
-- 一个正式 Project 只能有一个活动权威仓库；
-- Framework 只定义方法与契约，不维护真实 Project 的活动副本；
-- 其他 Project、Template 和 Reference Project 都不能作为当前 Project 的事实源；
-- 项目当前阶段只在该 Project 根 `README.md` 维护；
-- `.SchDoc` 与 `.PcbDoc` 分别是原理图和 PCB 的权威 EDA 实现源。
-
-结构、文件职责与绑定契约以 `docs/Project_Structure_Standard.md` 为准；阶段顺序与门禁以 `docs/08_Project_Workflow.md` 为准；读取范围以 `docs/AI_Context_Guide.md` 为准。
-
-## 3. Legacy Monorepo / Framework Era
-
-仓库历史分为：
-
-```text
-Legacy Monorepo Era
-        ↓
-Repository Architecture Transition
-        ↓
-Framework Era
-```
-
-- 不重写原仓库历史；Legacy commits 中存在真实 Project 是允许的。
-- `framework-pre-v1-migration` 是不可移动的 Legacy Monorepo 恢复点。
-- Framework Era 的当前工作树最终不维护真实 Project 活动副本；历史可继续由 Git 追溯。
-- 默认禁止为追求“历史绝对干净”执行 `git filter-repo`、force push 或移动 Baseline Tag。
-
-## 4. 渐进式硬件设计与资料依据
+## 资料
 
 - 先确认需求和模块边界，再围绕当前决策分批选择关键器件、读取资料、反推外围并完善 BOM。
 - 不要求项目一开始收集全部 datasheet；普通阻容、LED、排针和测试点等不影响架构的器件可以后置。
@@ -48,41 +28,11 @@ Framework Era
 - 外部、Legacy、Manufacturer reference 或开源设计可作为参考或 qualified reuse input，但不会自动成为当前 Project facts 或已验证的设计决策；复用内容必须按当前 Project requirements 完成必要 qualification，关键参数仍以 Manufacturer official documentation 为技术权威。只有当前 Project 明确要求时，才必须独立重新实现。
 - 电源、电池、MOSFET、ADC 输入保护、运放供电、参考电压及其他安全风险必须回到官方资料核对。
 
-## 5. EDA、制造与实测证据边界
+## 保密与交付
 
-- 无可靠解析器、脚本或自动化接口时，AI/Codex 不得声称读取、解析或核对 `.SchDoc` / `.PcbDoc` 内部电路、对象、规则、Scope、Priority、铺铜或 DRC 状态。
-- AI/Codex 不得声称自行运行 Altium、ERC、Repour、Batch DRC、制造输出、焊接或实测；只分析用户提供的实际结果并说明证据限制。
-- 文档中的需求与设计意图不能单独证明 EDA 实现已同步，PCB 图片也不能证明网络、精确规则命中、铺铜或 DRC 通过。
-- 完整 Batch DRC 只在阶段 7 的 PCB Release Review 与制造放行前由用户运行；阶段 5 的 Layout Preflight 不要求初始 DRC，阶段 6 不要求归档中间 DRC。
-- 制造极限不能直接作为项目默认设计值；设计值必须结合可靠性、装配、成本和工艺波动保留合理裕量。
+只操作获准的目标和个人私有空间。禁止读取、记录或传播凭证。原始私有包、对话、缓存和会话资料隔离在本地 .tools 下，不上传。使用前核对忽略与暂存，摘要先脱敏。实施类任务无相反要求时核对暂存差异，按职责提交推送当前分支并核对远端，不自动发起 PR。只读任务不写入。
 
-## 6. Framework Release、绑定与升级
-
-- 正式 Project 必须通过 `FRAMEWORK.md` 锁定一个 Framework Release 和对应不可歧义的完整 Commit SHA。
-- Project 不默认跟随或读取 Framework `main`。
-- 正式 Bootstrap 必须从固定 Framework Release 获取 Template；开发绑定只允许用于 Framework 自测和明确的预发布评估。
-- Framework binding update 必须由用户明确要求并锁定目标 identity + immutable Commit。Prerelease dogfooding 使用 Pinned Framework Evaluation；上述 Contract 语义均未改变的 backward-compatible adoption 使用 Compatible Framework Sync；发生任何 Runtime / Structural Contract 实质变化时，才使用 Framework Contract Migration 并执行完整差异审查、Project adaptation、验证与一次 Human Approval。所有路径都执行适用 validation，不得自动跟随 Framework `main`；仅在结构契约变化时更新 `Project Structure Version`。
-- Framework Repository 的 normal maintenance、Semantic Versioning、risk-driven optional RC、candidate validation 与 Release publication 由 `docs/Framework_Maintenance_and_Release_Guide.md` 管理。RC 不是所有 Release 的 mandatory gate；每个新目标版本从 `rc1` 重新编号，Final 发布后不得继续该版本的 RC。Framework `main` 的普通 commit 不自动要求 Release。
-
-版本语义不得混淆：Framework Release 表示方法发布；Project Structure Version 表示项目仓库结构契约；Hardware Revision 表示硬件设计版本；Git tag/commit 表示源码身份。
-
-后续 Stage 反馈必须按影响范围处理，不自动重新打开旧 RC、Framework Migration 或 Authority Cutover：
-
-- Project-specific issue 留在对应 Project 处理；
-- Documentation、Skill 或 Checklist usability issue 进入 normal Framework maintenance；
-- 不改变 Contract 的 Validator bug 作为 compatible Framework fix；
-- Runtime / Structural Contract 的实质变化进入新的 Framework Contract Migration 和适当的后续版本；
-- Final v1 发布后发现问题不回到旧的 `v1.0.0-rc2` 路线，而按正常版本演进处理：`v1.0.x` 用于 compatible fixes，`v1.x.0` 用于 backward-compatible improvements，`v2.0.0` 用于 breaking Runtime / Structural Contract change。
-
-Final v1 只表示发布候选已满足既定 Contract 与验证要求，不表示未来所有 Stage 2–8 engineering scenario 已被穷尽验证；真实 Project 在 Final publication 后继续提供反馈。
-
-## 7. Authority Cutover
-
-迁移前，Legacy Monorepo Project Directory 是 Current Authority。独立仓库完成验证并执行 Cutover 后，Standalone Project Repository 成为 Only Active Project Authority，原目录降级为 Frozen Migration Source：不继续开发、不再修改项目事实、只用于迁移核对，且在新仓库确认完整前不删除。禁止长期双写。
-
-Repository Architecture Migration 的一次性路线已关闭，不属于 Project Runtime Contract。Migration Master Plan 是 Historical Engineering Record，Migration AI Runbook 已 retired；两者不再维护当前计划或执行路由。未来若显式发生新的 Legacy / previous authority → Standalone Project Repository 切换，仍按 `docs/Framework_Migration_Guide.md` 的独立 Authority Cutover procedure 执行，不得改变上述单一活动权威源、Cutover 后冻结 Legacy Source 和禁止长期双写的稳定规则。
-
-## 8. Git 安全
+## Git 安全
 
 - 修改前和交付前检查工作树、分支、远端、上游和 diff。
 - 保留用户已有修改与未跟踪资料；无法安全分离时停止。

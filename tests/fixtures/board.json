@@ -1,0 +1,206 @@
+{
+  "safety": [
+    {
+      "name": "demo rail",
+      "unit": "V",
+      "observed": [2.9, 3.1],
+      "window": [2.8, 3.2],
+      "basis": "synthetic fixture",
+      "guaranteed": true,
+      "mode": "inside"
+    }
+  ],
+  "pins": {
+    "target": {"project": "DEMO-A", "board": "B", "schematic": "S", "page": "P", "pcb": "PCB", "revision": "demo-v1"},
+    "intent": [
+      {"ref": "J1", "num": "1", "n": "VIN"},
+      {"ref": "C1", "num": "1", "n": "VIN"},
+      {"ref": "J1", "num": "2", "n": "GND"},
+      {"ref": "C1", "num": "2", "n": "GND"}
+    ],
+    "pcb": [
+      {"ref": "J1", "num": "1", "n": "VIN"},
+      {"ref": "C1", "num": "1", "n": "VIN"},
+      {"ref": "J1", "num": "2", "n": "GND"},
+      {"ref": "C1", "num": "2", "n": "GND"}
+    ],
+    "schematic": [
+      {"ref": "J1", "num": "1", "n": "VIN"},
+      {"ref": "C1", "num": "1", "n": "VIN"},
+      {"ref": "J1", "num": "2", "n": "GND"},
+      {"ref": "C1", "num": "2", "n": "GND"}
+    ]
+  },
+  "schematic": {
+    "target": {"project": "DEMO-A", "board": "B", "schematic": "S", "page": "P", "pcb": "PCB", "revision": "demo-v1"},
+    "nets": {
+      "J1.1": "VIN",
+      "C1.1": "VIN"
+    },
+    "local": [
+      ["J1.1", "C1.1"]
+    ],
+    "wires": [
+      ["J1.1", "junction"],
+      ["junction", "C1.1"]
+    ]
+  },
+  "placement": {
+    "target": {"project": "DEMO-A", "board": "B", "schematic": "S", "page": "P", "pcb": "PCB", "revision": "demo-v1"},
+    "required": {
+      "parts": ["J1", "C1"],
+      "keepouts": ["H1"]
+    },
+    "confirmed_envelopes": true,
+    "current": {
+      "board": {
+        "w": 20,
+        "h": 12,
+        "grid": 0.25,
+        "edge_clearance": 0.5
+      },
+      "parts": [
+        {"ref": "J1", "x": 3, "y": 6, "w": 2, "h": 5, "class": "connector", "locked": true},
+        {"ref": "C1", "x": 7, "y": 6, "w": 2, "h": 4, "class": "passive"}
+      ],
+      "keepouts": [
+        {
+          "name": "H1",
+          "circle": [16, 6, 2.5]
+        }
+      ],
+      "near": [
+        {
+          "a": "J1",
+          "b": "C1",
+          "max": 3
+        }
+      ],
+      "apart": [
+        {
+          "a": "J1",
+          "b": "C1",
+          "min": 1
+        }
+      ]
+    },
+    "baseline": {
+      "board": {
+        "w": 20,
+        "h": 12,
+        "grid": 0.25,
+        "edge_clearance": 0.5
+      },
+      "parts": [
+        {"ref": "J1", "x": 3, "y": 6, "w": 2, "h": 5, "class": "connector", "locked": true},
+        {"ref": "C1", "x": 7, "y": 6, "w": 2, "h": 4, "class": "passive"}
+      ],
+      "keepouts": [
+        {
+          "name": "H1",
+          "circle": [16, 6, 2.5]
+        }
+      ],
+      "near": [
+        {
+          "a": "J1",
+          "b": "C1",
+          "max": 3
+        }
+      ],
+      "apart": [
+        {
+          "a": "J1",
+          "b": "C1",
+          "min": 1
+        }
+      ]
+    }
+  },
+  "routes": [
+    {
+      "name": "VIN J1.1-C1.1",
+      "target": {"project": "DEMO-A", "board": "B", "schematic": "S", "page": "P", "pcb": "PCB", "revision": "demo-v1"},
+      "net": "VIN",
+      "source": {"pin": "J1.1", "at": [3, 7, 1]},
+      "sink": {"pin": "C1.1", "at": [7, 7, 1]},
+      "min_width": 0.5,
+      "neck_floor": 0.3,
+      "allow_neck_mm": 0.4,
+      "effective_min": 0.5,
+      "current_a": 0.5,
+      "sheet_mohm": 0.6,
+      "budget_mv": 5,
+      "detour": 1.5,
+      "segments": [
+        {
+          "a": [3, 7, 1],
+          "b": [4, 7, 1],
+          "width": 0.6
+        },
+        {
+          "a": [4, 7, 1],
+          "b": [7, 7, 1],
+          "width": 0.6
+        }
+      ]
+    }
+  ],
+  "copper": {
+    "target": {"project": "DEMO-A", "board": "B", "schematic": "S", "page": "P", "pcb": "PCB", "revision": "demo-v1"},
+    "layers": {
+      "top": "MULTIPOLYGON (((2 6.7,8 6.7,8 7.3,2 7.3,2 6.7)),((2 4.7,8 4.7,8 5.3,2 5.3,2 4.7)))",
+      "bottom": "POLYGON ((10 1,11 1,11 2,10 2,10 1))"
+    },
+    "pth": "M48\nMETRIC,LZ,0000.00000\n%\nG90\nM30",
+    "npth": "M48\nMETRIC,LZ,0000.00000\nT01C3.20000\n%\nG90\nT01\nX16.00000Y6.00000\nM30",
+    "pads": [
+      {"ref": "J1", "num": "1", "n": "VIN", "x": 3, "y": 7, "layer": "top"},
+      {"ref": "C1", "num": "1", "n": "VIN", "x": 7, "y": 7, "layer": "top"},
+      {"ref": "J1", "num": "2", "n": "GND", "x": 3, "y": 5, "layer": "top"},
+      {"ref": "C1", "num": "2", "n": "GND", "x": 7, "y": 5, "layer": "top"}
+    ]
+  },
+  "rules": {
+    "target": {"project": "DEMO-A", "board": "B", "schematic": "S", "page": "P", "pcb": "PCB", "revision": "demo-v1"},
+    "requirements": {"VIN": {"min_width": 0.5}, "C1.2": {"connection": "solid"}},
+    "effective": {"VIN": {"min_width": 0.5}, "C1.2": {"connection": "solid"}},
+    "observed": {"VIN": {"min_width": 0.6}, "C1.2": {"connection": "solid"}}
+  },
+  "delivery": {
+    "simulation": {"current": {"sample": 1}, "reopened": {"sample": 1}},
+    "target": {
+      "revision": "demo-v1",
+      "project": "DEMO-A",
+      "board": "B",
+      "schematic": "S",
+      "page": "P",
+      "pcb": "PCB"
+    },
+    "current": {
+      "project": "DEMO-A",
+      "board": "B",
+      "schematic": "S",
+      "page": "P",
+      "pcb": "PCB",
+      "airwires": 0,
+      "content": "68925e6e4dc1882321702e8ac1f7994546caddbcdde57416a7d11e92651deab6"
+    },
+    "reopened": {
+      "project": "DEMO-A",
+      "board": "B",
+      "schematic": "S",
+      "page": "P",
+      "pcb": "PCB",
+      "airwires": 0,
+      "content": "68925e6e4dc1882321702e8ac1f7994546caddbcdde57416a7d11e92651deab6"
+    },
+    "private": true,
+    "same_board_update": true,
+    "erc": true,
+    "drc": true,
+    "saved": true,
+    "personal_reopen": true,
+    "editable": true
+  }
+}

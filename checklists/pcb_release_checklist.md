@@ -3,13 +3,13 @@
 > 文档状态：当前有效
 > 适用阶段：阶段 7：PCB 审查阶段
 > 适用对象：待 PCB Release Review / Manufacturing Preparation 的项目和硬件版本
-> 最后核对依据：exact release candidate、用户 Final Full Batch DRC 结果、实际 manufacturing-data path 与最终制造解读
+> 最后核对依据：exact release candidate、实际 Final Full Batch DRC 结果、实际 manufacturing-data path 与最终制造解读
 
 ## 使用说明
 
 - 将适用检查及结果记录到当前 Project `docs/pcb_review.md`。
 - `状态` 使用：`待核对`、`已确认`、`不通过`、`不适用`、`已豁免`；`不适用` 和 `已豁免` 必须说明依据、风险和批准记录。
-- 方法、evidence readiness、waiver、增量复审与输出格式见 [PCB Release Skill](../skills/hardware-pcb-release-review/SKILL.md)；项目专属范围与持久化按 [AI Context Guide](../docs/AI_Context_Guide.md) 执行。
+- 方法、evidence readiness、waiver、增量复审与输出格式见 [PCB Release Skill](../.agents/skills/hardware-manufacturing-review/SKILL.md)；项目专属范围与持久化按 [AI Context Guide](../docs/AI_Context_Guide.md) 执行。
 - 清单完成率不能自动推导制造放行，必须填写显式 Manufacturing Release Decision。
 
 ## 1. Release Identity / Evidence
@@ -27,7 +27,7 @@
 | 检查项 | 结论 | 依据 / 证据 | 状态 |
 | --- | --- | --- | --- |
 | Final Full Batch DRC 针对 exact release candidate |  |  |  |
-| 用户确认完整 Batch DRC 已运行，日期 / context 与规则基线可追溯 |  |  |  |
+| 证据确认完整 Batch DRC 已运行，日期 / context 与规则基线可追溯 |  |  |  |
 | 适用规则与关键类别已启用，结果足以支持判断 |  |  |  |
 | Warnings / Rule Violations 已分类处置 |  |  |  |
 | 实际违规已解决或进入明确、合理、可追溯的 waiver |  |  |  |
@@ -92,7 +92,7 @@
 ## 9. Manufacturing Release Decision
 
 - [ ] Exact release candidate 已无歧义识别。
-- [ ] 用户已运行并确认该版本的 Final Full Batch DRC。
+- [ ] 已核实本版执行或同版复用的 Final Full Batch DRC。
 - [ ] 所有实际违规已解决，或具有明确、合理、可追溯的已批准 waiver。
 - [ ] 实际 submission path 与一个 capable and faithful final manufacturing interpretation 已确认。
 - [ ] 适用的 bare-PCB、conditional PCBA 与 conditional special-fabrication 项已确认。

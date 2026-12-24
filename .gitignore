@@ -76,3 +76,6 @@ build/
 # Python / scripts cache
 __pycache__/
 *.pyc
+
+.tools/
+*.epro2

@@ -2,6 +2,10 @@
 
 本文件记录 Framework 方法、结构、Template、Skill、Checklist 与 Validator 的发布级变化。真实 Project 的硬件 revision 和项目 release 由各 Standalone Project Repository 自己维护。
 
+## 未发布 · V2 开发评估
+
+结构 2 与运行契约不兼容。改为固定快照、最小项目和按活动建档，统一自主工程、设计审查与制造复用，引入离线取证及回归。现有项目保持原绑定。本候选供低压单页双层小板离线评估，独审、实机交付、制造与实测均不由自动回归证明。
+
 ## v1.5.1
 
 ### Fixed

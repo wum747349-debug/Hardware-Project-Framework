@@ -1,13 +1,3 @@
-# AGENTS
+# {{PROJECT}}
 
-本文件只负责 Standalone Project 的启动上下文路由；以下 Validator-sensitive exact phrases 保留 canonical English wording。
-
-1. Read `FRAMEWORK.md` first（先读取 `FRAMEWORK.md`）。
-2. 再读取本 Project 的 `PROJECT_RULES.md`。
-3. Obtain the bound Framework Release and immutable Commit from `FRAMEWORK.md`（取得绑定的 Release 与 immutable Commit）。
-4. 从该 bound Framework snapshot 读取 `docs/AI_Context_Guide.md`。
-5. 只加载当前任务需要的 Project Facts、Stage Method 与 Evidence。
-6. Do not default to Framework `main`（不得默认读取 Framework `main`）。
-7. Do not read another Project by default or use it as this Project's fact source（不得默认读取其他 Project 或把它作为事实源）。
-
-绑定 Framework snapshot 提供 Workflow、Skill、Checklist 与专项 Guide；本 Project repository 提供自己的 facts 与 evidence。
+先核实本仓为唯一活动项目，读 [绑定](FRAMEWORK.md) 和 [当前状态](README.md)。用可信的固定提交或离线清单摘要验证绑定快照，按该版 PROJECT_RULES.md、docs/AI_Context_Guide.md 与适用 .agents/skills 方法取用本项目事实和证据。若有本地 PROJECT_RULES.md 一并遵循。错版或缺件不回落主线。只执行本次授权，私有原包与过程资料放 .tools/，禁止上传。

@@ -2,7 +2,7 @@
 
 ## Scope / Inheritance
 
-本文件只适用于本 Project 的 `firmware/**`，并继承 Project 根 `AGENTS.md`、`FRAMEWORK.md` 与 `PROJECT_RULES.md`。Project 根 `AGENTS.md` 仍是启动入口；本文件不改变其七步路由，不建立第二套 Framework binding、Runtime Contract、Stage / Gate、Authority、Release 或 Migration 规则。
+本文件只适用于本 Project 的 `firmware/**`，并继承 Project 根 `AGENTS.md`、`FRAMEWORK.md` 与绑定版本规则。Project 根 `AGENTS.md` 仍是启动入口；本文件不改变其启动路由，不建立第二套 Framework binding、Runtime Contract、Stage / Gate、Authority、Release 或 Migration 规则。
 
 复制本模板前，Project 应已确认需要持续性 Firmware 开发。复制后按本项目事实删改示例性提示；已有 `firmware/AGENTS.md` 时不得用本模板覆盖。
 
@@ -11,7 +11,7 @@
 完成根启动路由后，从 `FRAMEWORK.md` 绑定的 immutable Framework snapshot 读取：
 
 ```text
-skills/hardware-firmware-development/SKILL.md
+.agents/skills/hardware-firmware-development/SKILL.md
 ```
 
 不要读取或依赖 Framework `main`。当前 Firmware 任务的最小路由为：Project root rules → 本 local rules → bound Firmware Skill → relevant Project hardware facts → Firmware implementation / evidence。

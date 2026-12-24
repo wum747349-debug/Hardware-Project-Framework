@@ -1,10 +1,10 @@
 # 原理图通用检查表
 
-本表是 Stage 4 Formal Schematic Review 的 Core coverage guard。Formal / Scoped 方法、输入边界、风险与输出见 [Schematic Review Skill](../skills/hardware-schematic-review/SKILL.md)；scoped review 只选当前范围。模块项只在实际存在相应电路时适用。按 [AI Context Guide](../docs/AI_Context_Guide.md) 补充项目专属检查，在当前 owning record 记录依据、结果、未覆盖项及不适用理由。
+本表是 Stage 4 Formal Schematic Review 的 Core coverage guard。Formal / Scoped 方法、输入边界、风险与输出见 [Schematic Review Skill](../.agents/skills/hardware-design-review/SKILL.md)；scoped review 只选当前范围。模块项只在实际存在相应电路时适用。按 [AI Context Guide](../docs/AI_Context_Guide.md) 补充项目专属检查，在当前 owning record 记录依据、结果、未覆盖项及不适用理由。
 
 ## 审查输入
 
-- [ ] 默认必需审查输入已具备：可追溯到当前 `.SchDoc` 版本的完整原理图 PDF，以及当前版本 BOM；BOM 至少包含位号、数量、参数或型号、PCB 封装
+- [ ] 默认必需审查输入已具备：可追溯到同版工程的完整原理图图面，以及当前版本 BOM；BOM 至少包含位号、数量、参数或型号、PCB 封装
 - [ ] BOM 未为格式要求虚构器件料号；关键器件尽量包含明确型号或料号，通用阻容、LED、测试点、排针等可使用参数、额定值、精度和封装描述
 - [ ] 不同源版本导出的审查证据没有混用；版本无法确认时已标记证据风险
 - [ ] 网表、ERC 输出、元件报告、封装映射报告或截图仅在对应问题需要时按需提供，未把这些条件触发证据当作默认必需输入
@@ -35,7 +35,7 @@
 - [ ] 连接器引脚定义清楚
 - [ ] 关键参数有 datasheet 依据
 - [ ] 关键网络具有明确的测试 / 调试 access strategy；若访问需要 connector、jumper、0Ω / series break、debug interface 或其他会改变 schematic connectivity 的硬件，已在原理图中体现
-- [ ] 如用户提供 ERC 报告、Messages 导出或相关截图并要求分析，相关 ERC 问题已记录为补充证据；未提供 ERC 输出时不声称已核对 ERC
+- [ ] 已核适用 ERC 的真实范围、警告和例外，未取得项保留缺口
 - [ ] 模块划分清晰，电源路径和信号流向容易追踪
 - [ ] 网络命名、接口命名和跨页网络标签一致
 - [ ] 必要的功能框图或设计说明已补充

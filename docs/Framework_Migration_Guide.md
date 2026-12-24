@@ -8,6 +8,10 @@ Framework 维护与发布读取 [Framework Maintenance and Release Guide](Framew
 
 Binding、Structure Version 与 Authority Contract 以 [Project Structure Standard](Project_Structure_Standard.md) 为准；Stage、Gate 与回退影响以 [Workflow](08_Project_Workflow.md) 为准。一次性 Repository Architecture Migration 的 Phase、Pilot、RC、Closeout 历史不属于本指南的长期 Project adoption flow。
 
+## 结构 2 采用差异
+
+结构 1 到 2 必须走 Contract Migration。保留初始化来源、旧审查与设计历史，先建立 Stage 5–7 新职责和旧结论的映射再判当前阶段。结构 2 验证器随绑定快照提供，以下本地脚本同步仅适用旧结构。开发建项用 Bootstrap Draft 与 development 版本区分，旧 Development Bootstrap 留在旧绑定。不得用评估重置项目初始化状态。
+
 ## 1. 共同边界：不自动升级
 
 Project 继续使用 `FRAMEWORK.md` 绑定的 Release + Commit。Framework `main`、新 RC 或新 Final 的出现不会自动改变 Project Runtime Rules、Structure、Stage Method 或 binding。任何 Evaluation / Sync / Migration 都必须源于明确用户任务，选择目标固定 identity + immutable full Commit SHA，并在验证通过后才更新 binding。
