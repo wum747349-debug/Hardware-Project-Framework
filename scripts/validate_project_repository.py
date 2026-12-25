@@ -19,13 +19,59 @@ def field(text, key):
     return hits[0].strip()
 
 
+def portable(root, path):
+    file = path.resolve()
+    require(file.is_relative_to(root) and file.exists(), f"missing or external path {path}")
+    require(not any(part.casefold() in (".tools", ".git") for part in file.relative_to(root).parts),
+            f"nonportable local evidence {path}")
+    return file
+
+
 def links(root, path, text):
-    for match in re.finditer(r"\]\(\s*<?([^)>]+)>?\)", text):
-        href = unquote(match[1].split("#")[0])
+    inline = re.findall(r"\]\(\s*<?([^)>]+)>?\)", text)
+    definitions = re.findall(r"(?m)^[ \t]{0,3}\[(?!\^)[^]\n]+\]:[ \t]+(<[^>\n]+>|\S+)", text)
+    for link in inline + definitions:
+        href = unquote(link.strip("<>").split("#")[0])
         if not href or href.startswith(("https://", "http://", "mailto:")):
             continue
-        file = (path.parent / href).resolve()
-        require(file.is_relative_to(root.resolve()) and file.exists(), f"{path}: {href}")
+        portable(root, path.parent / href)
+
+
+def design_inputs(root, readme):
+    """Check named, versioned entry points only. Contents need engineering review."""
+    def artifact(value):
+        parts = value.split("/")
+        require(parts[0] == "hardware" and not {"", ".", ".."}.intersection(parts)
+                and "\\" not in value and ":" not in value, f"invalid hardware path {value}")
+        file = portable(root, root / value)
+        require(file.is_file() and file.stat().st_size, f"empty artifact {value}")
+        return file
+
+    source = field(readme, "Design Source")
+    bom = artifact(field(readme, "BOM"))
+    if source.startswith("cloud:"):
+        require(re.fullmatch(r"cloud:[^/@\s]+/[^@\s]+@[^/@\s]+", source),
+                "cloud source needs project/document@version")
+    else:
+        require(not artifact(source).samefile(bom), "source and BOM must be distinct")
+
+
+STAGE_FIELD = re.compile(r"^(?:Current (?:Project )?Stage|当前(?:项目)?阶段)[ \t]*[:：]", re.I)
+RESULT = re.compile(
+    r"(?:EDA|ERC|DRC|Manufacturing|Bring[- ]?up|Test|实测|测试|制造放行|原理图审查|PCB\s*审查|Gate 1\.5)"
+    r"\s*(?:Status|Result|状态|结果)?\s*[:：]?\s*"
+    r"(?:已?通过|已?完成|已放行|PASS(?:ED)?|COMPLETED?|APPROVED)[.。]?", re.I)
+
+
+def declarations(text, readme, draft, rel):
+    for line in text.splitlines():
+        # Only reserved standalone declarations, not mentions in requirements or prose.
+        plain = re.sub(r"^[-*+]\s+", "", line.strip()).replace("**", "").replace("__", "")
+        if STAGE_FIELD.match(plain):
+            require(readme and re.match(r"^Current Stage[ \t]*[:：]", line.strip(), re.I),
+                    f"second stage owner {rel}")
+        if draft:
+            require(not RESULT.fullmatch(plain), f"premature result {rel}")
 
 
 def validate(root, meta, expected=None, first=False):
@@ -47,9 +93,6 @@ def validate(root, meta, expected=None, first=False):
     stage = field(readme, "Current Stage")
     require(re.fullmatch("Stage [1-8]", stage), "invalid stage")
     n = int(stage[-1])
-    require(not re.search(r"(?im)^\s*(?:当前阶段|Current Stage)\s*[:：]\s*(?!Stage [1-8]\s*$)\S", readme),
-            "ambiguous current stage")
-    require(not re.search(r"(?im)^\s*当前阶段\s*[:：]", readme), "duplicate stage field")
     binding = (root / "FRAMEWORK.md").read_text("utf8")
     for key, value in dict(BINDING, **{"Framework Release": meta["release"],
                                       "Framework Commit": meta["commit"]}).items():
@@ -65,7 +108,7 @@ def validate(root, meta, expected=None, first=False):
         require(origin == meta["release"], "initial binding mismatch")
     for file in root.rglob("*"):
         rel = file.relative_to(root)
-        if rel.parts[0] in (".git", ".tools"):
+        if any(part.casefold() in (".git", ".tools") for part in rel.parts):
             continue
         if draft and file.is_file():
             require(str(rel) in REQUIRED or str(rel) in ("PROJECT_RULES.md", "block_diagram.md")
@@ -75,23 +118,16 @@ def validate(root, meta, expected=None, first=False):
         text = file.read_text("utf8")
         require(not re.search(r"\{\{[A-Z_]+\}\}|<PROJECT_[A-Z_]+>|[A-Za-z]:[\\/](?!/)|file:///|"
                               r"(?:^|\s)/(?:Users|home|mnt|tmp)/", text), f"residue {rel}")
-        if rel.as_posix() != "README.md":
-            require(not re.search(r"(?im)^\s*Current Stage\s*[:：]", text), "second stage owner")
-        if draft:
-            require(not re.search(r"(?im)^\s*(?:[-*]\s*)?(?:ERC|DRC|实测|制造放行|原理图审查|PCB 审查|Gate 1\.5)"
-                                  r"\s*[:：]?\s*(?:已通过|通过|完成|PASS|APPROVED|已放行)\s*$", text),
-                    f"premature result {rel}")
+        declarations(text, rel.as_posix() == "README.md", draft, rel)
         links(root, file, text)
-    for milestone, name in [(2, "docs/component_selection.md"), (3, "hardware"),
+    for milestone, name in [(2, "docs/component_selection.md"),
                             (4, "docs/schematic_review.md"), (5, "docs/pcb_design_rules.md"),
                             (6, "docs/pcb_review.md")]:
         if n > milestone:
             path = root / name
-            if name == "hardware":
-                require(any(f.is_file() and f.stat().st_size for f in path.rglob("*")), name)
-            else:
-                require(path.is_file() and path.read_text("utf8").strip(), name)
+            require(path.is_file() and path.read_text("utf8").strip(), name)
     if n > 3:
+        design_inputs(root, readme)
         require(any(f.read_text("utf8").strip() for f in (root / "docs/module_design").glob("*.md")),
                 "module records")
     return n, status

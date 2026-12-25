@@ -82,13 +82,24 @@ def jlc_nets(text):
     return rows
 
 
-def pins(data, emit):
+def mapped_intent(data):
+    """Translate only the original intent. Observations already use current refs."""
     expected = nets(data["intent"])
     aliases = data.get("rename", {})
     require(aliases.keys() <= {r for r, _, _ in expected}, "unknown ref in rename")
     unique(aliases.get(r, r) for r in {r for r, _, _ in expected})
-    expected = Counter({(aliases.get(r, r), pin, n): count
-                        for (r, pin, n), count in expected.items()})
+    return Counter({(aliases.get(r, r), pin, n): count
+                    for (r, pin, n), count in expected.items()})
+
+
+def device_value(row, key):
+    value = row[key]
+    require(isinstance(value, str) and value.strip(), f"unknown {key}")
+    return value
+
+
+def pins(data, emit):
+    expected = mapped_intent(data)
     emit("INFO", "scope", f"{sum(expected.values())} pads, "
          f"{len({n for _, _, n in expected if n})} nets, "
          f"{sum(v for (_, _, n), v in expected.items() if not n)} NC")
@@ -100,11 +111,12 @@ def pins(data, emit):
             emit("UNVERIFIED", "devices", "incomplete device inventory")
         for ref, source in data["devices"].items():
             for field in ("part", "footprint"):
-                with evidence(emit, f"{ref}.{field}"):
-                    values = [source[view][field] for view in ("intent", "schematic", "pcb")]
-                    require(all(isinstance(v, str) and v.strip() for v in values), "unknown device or footprint")
-                    if len(set(values)) > 1:
-                        emit("FAIL", ref, f"{field} mismatch {values}")
+                values = []
+                for view in ("intent", "schematic", "pcb"):
+                    with evidence(emit, f"{ref}.{field} {view}"):
+                        values.append(device_value(source[view], field))
+                if len(set(values)) > 1:
+                    emit("FAIL", ref, f"{field} mismatch {values}")
 
 
 def compare_pins(data, expected, name, emit):

@@ -51,6 +51,77 @@ class Structure(TestCase):
         self.assertRaises(ValueError, validate, self.root, dict(self.meta, release="development-v2.1.0"))
         self.assertRaises(ValueError, validate, self.root, self.meta, "另一项目")
 
+    def test_reserved_fields_and_prose(self):
+        req = self.root / "requirements.md"
+        req.write_text("验收要求 DRC Result: PASS\nDRC Result: UNVERIFIED\n测试结果：未测\n"
+                       "Test Result: must pass after assembly\n历史依据为旧版 DRC: PASS", "utf8")
+        validate(*self.args, first=True)
+        for i, claim in enumerate(("DRC Result: PASS", "Test Result: PASS", "ERC Status: Passed",
+                      "Manufacturing Result: Completed", "Bring-up Status: Complete",
+                      "- **DRC Result:** PASS", "实测结果：已通过")):
+            with self.subTest(claim=claim), self.assertRaisesRegex(ValueError, "premature result"):
+                create(self.root.parent / str(i), self.meta,
+                       "触点", "A", "离线", claim)
+        for name in ("README.md", "requirements.md"):
+            path = self.root / name
+            original = path.read_text("utf8")
+            for alias in ("Current Project Stage: Stage 6", "当前阶段：Stage 7", "- 当前项目阶段: Stage 5"):
+                path.write_text(original + "\n" + alias, "utf8")
+                with self.subTest(name=name, alias=alias), self.assertRaisesRegex(ValueError, "stage owner"):
+                    validate(*self.args)
+            path.write_text(original, "utf8")
+
+    def test_stage_four_requires_separate_traceable_inputs(self):
+        transition(*self.args, 2, "initial", True, True, "选型")
+        (self.root / "docs/module_design").mkdir(parents=True)
+        (self.root / "docs/component_selection.md").write_text("器件", "utf8")
+        transition(*self.args, 3, "advance", True, True, "画图")
+        (self.root / "docs/module_design/power.md").write_text("电源", "utf8")
+        (self.root / "hardware").mkdir()
+        (self.root / "hardware/preview.txt").write_text("preview", "utf8")
+        readme = self.root / "README.md"
+        old = readme.read_text("utf8")
+        advance = (*self.args, 4, "advance", True, True, "审查")
+
+        def reject(fields):
+            readme.write_text(old + "\n" + fields, "utf8")
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                transition(*advance)
+            self.assertEqual((3, "Initialized"), validate(*self.args))
+
+        reject("")
+        bom = "BOM: hardware/list.tsv"
+        source = "Design Source: hardware/model.json"
+        reject(source + "\n" + bom)
+        (self.root / "hardware/list.tsv").write_text("位号\t封装", "utf8")
+        reject(bom)
+        reject(source + "\n" + bom)
+        reject("Design Source: hardware/list.tsv\n" + bom)
+        reject("Design Source: cloud:proj/doc\n" + bom)
+        reject("Design Source: hardware/../README.md\n" + bom)
+        (self.root / "hardware/model.json").touch()
+        reject(source + "\n" + bom)
+        (self.root / "hardware/model.json").write_text("{}", "utf8")
+        reject(source)
+        reject(source + "\nBOM: hardware/gone.csv")
+        readme.write_text(old + "\nDesign Source: cloud:proj/doc@r13\n" + bom, "utf8")
+        self.assertEqual("Stage 4", transition(*advance))
+
+    def test_portable_evidence_links(self):
+        private = self.root / ".tools/trial.json"
+        private.parent.mkdir()
+        private.write_text("{}", "utf8")
+        record = self.root / "references.md"
+        for link in ("[本地](.tools/trial.json)", "[本地](%2Etools/trial.json)",
+                     "[数据][id]\n[id]: .tools/trial.json", "[失效](missing.json)"):
+            record.write_text(link, "utf8")
+            with self.subTest(link=link), self.assertRaises(ValueError):
+                validate(*self.args)
+        record.write_text("私有试布未随附，原始过程 UNVERIFIED。[需求](requirements.md)", "utf8")
+        validate(*self.args)
+        private.unlink()
+        validate(*self.args)
+
     def test_return_from_six(self):
         transition(*self.args, 2, "initial", True, True, "选型")
         for n, names in enumerate([["docs/component_selection.md"],
@@ -60,9 +131,12 @@ class Structure(TestCase):
                 p = self.root / name
                 p.parent.mkdir(exist_ok=True, parents=True)
                 p.write_text("原版记录", "utf8")
+            if n == 4:
+                with (self.root / "README.md").open("a", encoding="utf8") as f:
+                    f.write("\nDesign Source: hardware/source.md\nBOM: hardware/BOM.csv\n")
             transition(*self.args, n, "advance", True, True, "推进")
         history = self.root / "docs/pcb_review.md"
-        history.write_text("A 版交付。变更固定孔后原机械及布线结论失效，待复审。", "utf8")
+        history.write_text("DRC Result: PASS\nA 版交付。变更固定孔后原机械及布线结论失效，待复审。", "utf8")
         binding = (self.root / "FRAMEWORK.md").read_bytes()
         self.assertEqual("Stage 1", transition(*self.args, 1, "rollback", False, True, "核孔位"))
         self.assertEqual("NOT READY", transition(*self.args, 2, "advance", False, True, ""))

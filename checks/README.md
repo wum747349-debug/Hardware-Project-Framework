@@ -31,6 +31,7 @@ python -B -m checks ../job/manifest.json --full ../job/scope.json --basis ../job
 |---|---|
 | version、decision、target | 格式版本 1、批准决定及版本说明、五项身份和候选 revision。合法改版另存决定、允许差异与新绑定 |
 | sources、archive_sha256 | sources 每项给 file、location 和 sha256，使用本地可信路径和原资料版本。另绑当前批次制造包。内容摘要只能核内容 |
+| devices | 按当前位号冻结 part（厂商料号）和 footprint（封装名称）。每个字段分别核对 pins.devices 的三份申报、原理图网表 Manufacturer Part 与 FootprintName、PCB parts 的料号与封装名。可比值冲突为 FAIL，缺字段、缺回读或缺冻结依据为 UNVERIFIED，其他字段继续检查。封装名称相符仍须核实体落脚图。 |
 | rules | 同 requirements 格式。分别与 scope、申报和可解析原生值对账。线宽仅支持适用的网络直线和单一 Track 表，区域优先级另核 |
 | routes | 每行按网络、源脚、宿脚、主干宽度、扇出下限、最长连续窄段排列，尺寸用 mm。按有向源宿身份分别核 scope 和 manifest。限值不同为 FAIL，缺独立路径、缺表项或无法解析为 UNVERIFIED |
 | mechanical | outline 为左下原点 x、y、宽、高。holes 按孔名给工具 radius、孔径 diameter 及冻结 at 或试排 limits。parts 按位号给 fixed、固定中心 at、从元件原点到外廓中心的局部 offset、外廓 rot 为零时对应的原生角度 zero_deg、顶视操作区宽高 access。单位 mm，底面先镜像局部 X 再旋转 |
@@ -98,6 +99,6 @@ python -B -m checks ../job/manifest.json --full ../job/scope.json --basis ../job
 
 ### 输入换批与支持的适配器
 
-从独立模块计算和引脚表另存 upstream，decision.intent 按当前位号列完整物理脚多重集，不含历史别名。改位号先按批准映射转换原意图，保存映射来源。无独立表时保留设计符合性缺口。相同目标换批核实适用性后调用 checks.bind.bind(previous, target, archive)，单独保存返回值和本批 scope，保留原决定与原包摘要。改变对象、约束或来源须重新审查，不从最终铜反推限值。结构化来源可标 format 为 decision-v1，按示例核原始字段与决定是否一致。文件哈希只核内容，须在外部保存可信原始摘要。
+从独立模块计算和引脚表另存 upstream，decision.intent 按当前位号列完整物理脚多重集，不含历史别名。改位号时冻结表使用已批准的当前位号，保存映射来源。若 pins.intent 仍用旧位号，提供 pins.rename 旧到新的单射映射，工具仅对这份原意图转换一次。其余申报和回读使用当前位号。映射是否已获批准另核。无独立表时保留设计符合性缺口。相同目标换批核实适用性后调用 checks.bind.bind(previous, target, archive)，单独保存返回值和本批 scope，保留原决定与原包摘要。改变对象、约束或来源须重新审查，不从最终铜反推限值。结构化来源可标 format 为 decision-v1，按示例核原始字段与决定是否一致。文件哈希只核内容，须在外部保存可信原始摘要。
 
 capture.normalize 只处理单页 rs/rp。capture.full_digest、reconcile、native_pads 处理成对 value 导出，缺项不跨格式猜测。见[完整合成样本](example.py)的 observe 和 output。模拟回读故意相同以展示无法证明独立重开，模拟布尔项也不能证明真实事件。工况、连接、规则、制造包以及回读应分别取证，原始报告与后续补证分开。

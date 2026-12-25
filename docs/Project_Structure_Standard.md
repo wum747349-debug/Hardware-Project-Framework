@@ -34,4 +34,17 @@ V2 新项目采用 `Project Structure Version: 2`，反映必需文件、启动�
 
 README 单行字段 Project、Hardware Revision、EDA、Current Stage、Next，阶段取 Stage 1 至 Stage 8。初始化后首次进入 Stage 2 之前由 Bootstrap Draft 转 Initialized。已有项目回退保留 Initialized，在 requirements.md 写明变更、影响、失效结论与恢复验证。每次转换同步更新 README 并按[流程](08_Project_Workflow.md)验证最终态。按实际活动建档，退出选型后须有选型依据，退出绘制后须有模块记录、受控源身份和 BOM，退出正式审查后须有对应结论，完成 PCB 设计后须有规则。合同例外和证据内容由工程审查核对。
 
+首次建项时，当前阶段只能在根 README 的 Current Stage 正式声明一次。旧字段 Current Project Stage、当前阶段等不能并列或分散到其他文件。需求可描述验收条件和未测项，禁止提前单列 DRC Result、Test Status 等通过声明。已有项目回退时保留历史结果并注明适用版本和失效范围。
+
+### Stage 3 退出时的工程入口
+
+在根 README 增加两个单行字段，均对应 Hardware Revision。受控源可指向工程文件或能定位一组源文件及其版本的受控索引。私有云可直接给出不含密钥的项目、文档身份及冻结版本，例如 `Design Source: cloud:project-id/document-id@revision-id`。BOM 指向同版清单。项目内路径从根目录的 hardware/ 开始，文件名和格式由项目决定。
+
+~~~text
+Design Source: hardware/design/main.json
+BOM: hardware/assembly/parts.tsv
+~~~
+
+结构检查只核字段、云身份格式和本地独立非空文件，不能鉴别实际源、版本符合性或 BOM 内容。审查时另核可访问性、可编辑性、版本及器件映射。
+
 本地 .tools/ 由 .gitignore 隔离。绑定快照与项目分开存放。原结构 1 保留原验证器。禁止用本版脚本就地改造既有项目。

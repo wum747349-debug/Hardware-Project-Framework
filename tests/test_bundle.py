@@ -1,10 +1,12 @@
 from copy import deepcopy
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from checks.example import assemble
-from checks.__main__ import run
+from checks.example import assemble, save
+from checks.evidence import digest
+from checks.__main__ import read, run
 
 
 class Bundle(TestCase):
@@ -38,6 +40,92 @@ class Bundle(TestCase):
         del self.data["pins"]["intent"]
         self.assertTrue(any(r["status"] == "UNVERIFIED" and "intent" in r["detail"]
                             for r in self.rows()))
+
+    def freeze_devices(self, specs):
+        src = self.basis["sources"][0]
+        upstream = read(src["file"])
+        if specs is None:
+            del upstream["devices"], self.basis["devices"]
+        else:
+            upstream["devices"] = self.basis["devices"] = specs
+        save(Path(src["file"]), upstream)
+        src["sha256"] = digest(src["file"])
+
+    def test_common_wrong_device(self):
+        specs = self.basis["devices"]
+        specs["J1"] = dict(part="OTHER", footprint="OTHER-FOOTPRINT")
+        self.freeze_devices(specs)
+        rows = self.rows()
+        for view in ("declared intent", "declared schematic", "declared pcb", "native schematic", "native pcb"):
+            for key in ("part", "footprint"):
+                self.assertTrue(any(r["status"] == "FAIL" and r["object"] == "J1"
+                                    and r["detail"].startswith(f"{view} {key} ") for r in rows))
+        del self.data["pins"]["devices"]
+        rows = self.rows()
+        self.assertTrue(any(r["status"] == "UNVERIFIED" and "declared" in r["object"] for r in rows))
+        self.assertEqual(4, sum(r["status"] == "FAIL" and r["detail"].startswith("native ") for r in rows))
+
+    def test_independent_native_fields(self):
+        sch, pcb = map(Path, self.data["pins"]["readback"])
+        a, b = read(sch), read(pcb)
+        net = json.loads(a["value"]["net"])
+        net["components"]["id-J1"]["props"].update({"Manufacturer Part": None, "FootprintName": "BAD"})
+        a["value"]["net"] = json.dumps(net)
+        b["value"]["parts"][1][1] = "SUBSTITUTE"
+        b["value"]["parts"][1][3] = {}
+        save(sch, a)
+        save(pcb, b)
+        rows = [r for r in self.rows() if r["section"] == "engineering"]
+        for ref, view, key in (("J1", "schematic", "footprint"), ("J2", "pcb", "part")):
+            self.assertTrue(any(r["status"] == "FAIL" and r["object"] == ref
+                                and f"native {view} {key}" in r["detail"] for r in rows))
+        for obj in ("J1 native schematic part", "J2 native pcb footprint"):
+            self.assertTrue(any(r["status"] == "UNVERIFIED" and obj == r["object"] for r in rows))
+
+    def test_partial_and_legacy_devices(self):
+        self.freeze_devices(None)
+        rows = self.rows()
+        self.assertFalse(any(r["status"] == "FAIL" for r in rows))
+        self.assertTrue(any(r["status"] == "UNVERIFIED" and "frozen devices" in r["detail"] for r in rows))
+        self.freeze_devices({"J1": None, "J2": {"footprint": "REQUIRED"}})
+        pins = self.data["pins"]
+        pins["devices"]["J2"]["intent"]["part"] = None
+        path = Path(pins["readback"][1])
+        pcb = read(path)
+        pcb["value"]["parts"].insert(0, [])
+        save(path, pcb)
+        rows = self.rows()
+        for ref in ("J1", "J2"):
+            self.assertTrue(any(r["status"] == "UNVERIFIED" and ref in r["object"]
+                                and "part" in r["object"] for r in rows))
+        self.assertTrue(any(r["status"] == "FAIL" and r["object"] == "J2"
+                            and "native pcb footprint" in r["detail"] for r in rows))
+        self.assertFalse(any(r["status"] == "FAIL" and "part " in r["detail"] for r in rows))
+
+    def test_missing_fields_are_not_mismatches(self):
+        pins = self.data["pins"]
+        pins["devices"]["J2"]["intent"]["footprint"] = None
+        pins["devices"]["J1"]["pcb"] = {}
+        rows = self.rows()
+        self.assertFalse(any(r["status"] == "FAIL" for r in rows))
+        self.assertTrue(any(r["status"] == "UNVERIFIED" and "J2 declared intent footprint" in r["object"]
+                            for r in rows))
+        pins["devices"]["J2"]["intent"]["part"] = "WRONG"
+        self.assertTrue(any(r["status"] == "FAIL" and "declared intent part" in r["detail"]
+                            for r in self.rows()))
+
+    def test_approved_rename_uses_current_frozen_refs(self):
+        pins = self.data["pins"]
+        pins["rename"] = {"X1": "J1"}
+        for row in pins["intent"]:
+            if row["ref"] == "J1":
+                row["ref"] = "X1"
+        self.assertFalse(any(r["status"] == "FAIL" or "frozen" in r["object"] for r in self.rows()))
+        pins["intent"][0]["n"] = "OTHER"
+        self.assertTrue(any(r["status"] == "FAIL" and "frozen endpoint" in r["detail"]
+                            for r in self.rows()))
+        pins["rename"]["X1"] = "J2"
+        self.assertTrue(any(r["status"] == "UNVERIFIED" and "duplicate" in r["detail"] for r in self.rows()))
 
     def test_rebind(self):
         from checks.bind import bind

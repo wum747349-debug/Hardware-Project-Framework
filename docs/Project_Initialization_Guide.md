@@ -14,3 +14,5 @@ python -B <快照>/scripts/project.py <项目> <清单摘要> <项目名> move i
 已有项目硬边界改变先记录影响和失效范围，获授权后 move rollback 1 --authorized --next 复核变更，保留原状态来源和历史。重新核实基线，未就绪留在 Stage 1。获准且就绪后 move advance 2，并逐项复验。普通变更只查相关环节。未知项写明影响与最迟决定时间。
 
 快照内运行检查器时输出、缓存、私有输入均另存项目 .tools/。首次提交前用 git check-ignore 和 git status 核实隔离。
+
+进入 Stage 4 前按[结构约定](Project_Structure_Standard.md)登记设计源和 BOM。持久文档和随附复验脚本应能脱离 .tools/ 使用。私有资料只记允许披露的版本、范围、摘要与缺证影响，不硬链接本地隔离目录。需要私有输入的步骤单独列明，缺输入时相关结论为 UNVERIFIED。交付前从仅含受控文件的干净副本运行绑定验证器并试跑承诺可复现的命令，保留普通文档链接检查。

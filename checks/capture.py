@@ -4,7 +4,7 @@ import hashlib
 import json
 from math import isfinite
 
-from .core import Conflict, jlc_nets, nets, number, require, unique
+from .core import Conflict, device_value, jlc_nets, nets, number, require, unique
 
 
 def target(view):
@@ -136,20 +136,24 @@ def reconcile(pins, sch, pcb, emit):
     if refs != set(pcb["pcb"]) or refs != set(sch["s"]) or len(refs) != len(net["components"]):
         emit("FAIL", "parts", "readback inventory mismatch")
     for ref, mpn, supplier, fp, uid, *_ in pcb["parts"]:
-        with evidence(emit, ref):
-            props = net["components"][uid]["props"]
-            for field, value in (("Designator", ref), ("Unique ID", uid), ("Manufacturer Part", mpn),
-                                 ("Supplier Part", supplier), ("Footprint", fp["uuid"]),
-                                 ("FootprintName", fp["name"])):
-                require(value, f"empty {field}")
+        fp = fp if isinstance(fp, dict) else {}
+        for field, value in (("Designator", ref), ("Unique ID", uid), ("Manufacturer Part", mpn),
+                             ("Supplier Part", supplier), ("Footprint", fp.get("uuid")),
+                             ("FootprintName", fp.get("name"))):
+            with evidence(emit, f"{ref} {field}"):
+                props = net["components"][uid]["props"]
+                require(all(isinstance(v, str) and v.strip() for v in (value, props[field])),
+                        f"empty or invalid {field}")
                 if props[field] != value:
                     emit("FAIL", ref, f"{field} differs from PCB binding {value}")
         if "devices" in pins:
+            native = dict(part=mpn, footprint=fp.get("name"))
             for view in ("intent", "pcb", "schematic"):
-                with evidence(emit, ref):
-                    claim = pins["devices"][ref][view]
-                    if (claim["part"], claim["footprint"]) != (mpn, fp["name"]):
-                        emit("FAIL", ref, f"{view} differs from actual {mpn} / {fp['name']}")
+                for key in native:
+                    with evidence(emit, f"{ref} {view} {key}"):
+                        claim = pins["devices"][ref][view]
+                        if device_value(claim, key) != device_value(native, key):
+                            emit("FAIL", ref, f"{view} {key} differs from actual {native[key]}")
     for view, actual in (("pcb", pads), ("schematic", named)):
         with evidence(emit, view):
             expected, observed = nets(pins[view]), nets(actual)

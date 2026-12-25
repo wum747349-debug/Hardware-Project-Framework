@@ -1,10 +1,11 @@
 """V3 full-task reconciliation. The reviewer, not a manifest, selects the frozen basis."""
 from hashlib import sha256
+import json
 from math import dist, isclose, isfinite, radians, cos, sin
 from pathlib import Path
 
 from .capture import mm
-from .core import board_origin, evidence, number, require
+from .core import board_origin, device_value, evidence, mapped_intent, nets, number, require
 
 
 def digest(path):
@@ -27,7 +28,14 @@ def load_basis(path, scope, read, emit):
                 and digest(source) == row["sha256"], "unverified upstream location or hash")
         if row.get("format") == "decision-v1":
             upstream = read(source)
-            for key in ("rules", "routes", "intent", "mechanical", "conditions", "loads", "devices"):
+            if "devices" in upstream or "devices" in data:
+                with evidence(emit, "upstream devices"):
+                    expected = upstream.get("devices", {})
+                    declared = data.get("devices", {})
+                    for ref in sorted(expected.keys() | declared.keys()):
+                        with evidence(emit, f"{ref} decision vs upstream"):
+                            compare_device(ref, expected[ref], declared[ref], "decision vs upstream", emit)
+            for key in ("rules", "routes", "intent", "mechanical", "conditions", "loads"):
                 if key in upstream and data.get(key) != upstream[key]:
                     emit("FAIL", key, "decision differs from upstream")
     emit("REVIEW", "basis", f"{data['decision']}: verify source independence and applicability")
@@ -330,16 +338,71 @@ def events(delivery, emit):
                 emit("UNVERIFIED", kind, "identical raw captures cannot establish separate batches")
 
 
+def compare_device(ref, spec, row, view, emit):
+    for key in ("part", "footprint"):
+        with evidence(emit, f"{ref} {view} {key}"):
+            goal = device_value(spec, key)
+            actual = device_value(row, key)
+            if actual != goal:
+                emit("FAIL", ref, f"{view} {key} {actual!r} differs from frozen {goal!r}")
+
+
+def native_devices(pins, index, read, emit):
+    """Read each side independently, even when its peer or a sibling row is missing."""
+    raw = read(pins["readback"][index])["value"]
+    rows = json.loads(raw["net"])["components"].values() if index == 0 else raw["parts"]
+    for i, row in enumerate(rows):
+        with evidence(emit, f"readback[{index}] device[{i}]"):
+            if index == 0:
+                props = row["props"]
+                ref = props["Designator"]
+                part, footprint = props.get("Manufacturer Part"), props.get("FootprintName")
+            else:
+                require(isinstance(row, list) and row, "invalid PCB component")
+                ref = row[0]
+                part = row[1] if len(row) > 1 else None
+                footprint = row[3].get("name") if len(row) > 3 and isinstance(row[3], dict) else None
+            require(isinstance(ref, str) and ref.strip(), "invalid device ref")
+            yield ref, dict(part=part, footprint=footprint)
+
+
+def frozen_devices(pins, basis, read, emit):
+    specs = basis.get("devices")
+    require(isinstance(specs, dict) and specs, "no independently frozen devices")
+    with evidence(emit, "device coverage"):
+        refs = {ref for ref, _, _ in nets(basis["intent"])}
+        for ref in sorted(refs - specs.keys()):
+            emit("UNVERIFIED", ref, "no independently frozen device")
+    for ref, spec in specs.items():
+        for view in ("intent", "schematic", "pcb"):
+            with evidence(emit, f"{ref} declared {view}"):
+                row = pins["devices"][ref][view]
+                compare_device(ref, spec, row, "declared " + view, emit)
+    for index, view in enumerate(("native schematic", "native pcb")):
+        seen = set()
+        with evidence(emit, view):
+            for ref, row in native_devices(pins, index, read, emit):
+                if ref in seen:
+                    emit("UNVERIFIED", ref, f"duplicate {view} device")
+                seen.add(ref)
+                if ref in specs:
+                    compare_device(ref, specs[ref], row, view, emit)
+            for ref in sorted(specs.keys() - seen):
+                emit("UNVERIFIED", ref, f"missing {view} device")
+
+
 def audit(data, scope, basis, read, emit):
-    from .core import nets
     if "intent" in basis:
         for view in ("intent", "schematic", "pcb"):
             with evidence(emit, "frozen " + view):
-                if nets(data["pins"][view]) != nets(basis["intent"]):
+                pins = data["pins"]
+                observed = mapped_intent(pins) if view == "intent" else nets(pins[view])
+                if observed != nets(basis["intent"]):
                     emit("FAIL", view, "differs from frozen endpoint inventory")
     else:
         emit("UNVERIFIED", "intent", "no independently frozen physical endpoints")
     for obj, fn in (
+        ("devices", lambda: frozen_devices(data["pins"], basis, read, emit)),
         ("rules", lambda: compare_requirements(data, scope, basis, emit)),
         ("routes", lambda: route_requirements(data, scope, basis, emit)),
         ("native limits", lambda: native_limits(read(data["pins"]["readback"][1])["value"],
