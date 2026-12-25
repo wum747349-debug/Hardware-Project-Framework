@@ -34,7 +34,7 @@ V2 新项目采用 `Project Structure Version: 2`，反映必需文件、启动�
 
 README 单行字段 Project、Hardware Revision、EDA、Current Stage、Next，阶段取 Stage 1 至 Stage 8。初始化后首次进入 Stage 2 之前由 Bootstrap Draft 转 Initialized。已有项目回退保留 Initialized，在 requirements.md 写明变更、影响、失效结论与恢复验证。每次转换同步更新 README 并按[流程](08_Project_Workflow.md)验证最终态。按实际活动建档，退出选型后须有选型依据，退出绘制后须有模块记录、受控源身份和 BOM，退出正式审查后须有对应结论，完成 PCB 设计后须有规则。合同例外和证据内容由工程审查核对。
 
-首次建项时，当前阶段只能在根 README 的 Current Stage 正式声明一次。旧字段 Current Project Stage、当前阶段等不能并列或分散到其他文件。需求可描述验收条件和未测项，禁止提前单列 DRC Result、Test Status 等通过声明。已有项目回退时保留历史结果并注明适用版本和失效范围。
+首次建项时，当前阶段只能在根 README 的 Current Stage 正式声明一次。旧字段 Current Project Stage、当前阶段等不能并列或分散到其他文件。需求可描述验收条件和未测项，禁止提前单列 DRC Result、Test Status 等通过声明。以上限制也适用于表格里的字段与值。状态字段在根文件中各占一行，更新时保留原有分隔符与排版。已有项目回退时保留历史结果并注明适用版本和失效范围。
 
 ### Stage 3 退出时的工程入口
 

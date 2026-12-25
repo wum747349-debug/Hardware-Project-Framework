@@ -71,6 +71,38 @@ class Structure(TestCase):
                     validate(*self.args)
             path.write_text(original, "utf8")
 
+    def test_table_declarations_and_history(self):
+        req = self.root / "requirements.md"
+        ordinary = "| 验收目标 | DRC Result: PASS |\n| 实测结果 | 未测 |\n"
+        req.write_text(ordinary, "utf8")
+        validate(*self.args, first=True)
+        for claim in ("| DRC Result | PASS |", "| DRC Result: PASS | 备注 |", "**测试结果** | 已通过",
+                      "| `Current Stage` | Stage 6 |", "| 当前项目阶段 | Stage 5 | 旧 |"):
+            req.write_text(ordinary + claim, "utf8")
+            with self.subTest(claim=claim), self.assertRaises(ValueError):
+                validate(*self.args)
+        req.write_text(ordinary, "utf8")
+        transition(*self.args, 2, "initial", True, True, "选型")
+        req.write_text("旧版结果\n| DRC Result | PASS |", "utf8")
+        transition(*self.args, 1, "rollback", False, True, "复核")
+        self.assertEqual((1, "Initialized"), validate(*self.args))
+
+    def test_transition_updates_only_owned_fields(self):
+        readme = self.root / "README.md"
+        binding = self.root / "FRAMEWORK.md"
+        old = readme.read_text("utf8").replace("Current Stage:", "current stage ：")
+        old = old.replace("Next: 核对需求基线", "NEXT：   核对需求基线  ")
+        note = "示例 Current Stage: Stage 1 和 Next: 核对需求基线"
+        readme.write_text(old + "\n" + note, "utf8")
+        binding.write_text(binding.read_text("utf8").replace("Initialization Status: ",
+                                                            "Initialization Status ：  "), "utf8")
+        self.assertEqual("Stage 2", transition(*self.args, 2, "initial", True, True, "选型"))
+        text = readme.read_text("utf8")
+        self.assertIn("current stage ： Stage 2", text)
+        self.assertIn("NEXT：   选型  ", text)
+        self.assertIn(note, text)
+        self.assertEqual((2, "Initialized"), validate(*self.args))
+
     def test_stage_four_requires_separate_traceable_inputs(self):
         transition(*self.args, 2, "initial", True, True, "选型")
         (self.root / "docs/module_design").mkdir(parents=True)

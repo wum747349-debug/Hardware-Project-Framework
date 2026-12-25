@@ -13,10 +13,20 @@ BINDING = {"Framework Repository": REPO, "Project Structure Version": "2",
            "Repository Model": "Standalone Project"}
 
 
+def field_match(text, key):
+    pattern = r"^[ \t]*" + re.escape(key) + r"[ \t]*[:：][ \t]*([^\r\n]*?)[ \t]*$"
+    hits = list(re.finditer(pattern, text, re.I | re.M))
+    require(len(hits) == 1 and hits[0][1].strip(), "missing/duplicate " + key)
+    return hits[0]
+
+
 def field(text, key):
-    hits = re.findall(r"(?im)^\s*" + re.escape(key) + r"[ \t]*[:：][ \t]*([^\r\n]*)$", text)
-    require(len(hits) == 1 and hits[0].strip(), "missing/duplicate " + key)
-    return hits[0].strip()
+    return field_match(text, key)[1]
+
+
+def replace_field(text, key, value):
+    start, end = field_match(text, key).span(1)
+    return text[:start] + value + text[end:]
 
 
 def portable(root, path):
@@ -67,8 +77,14 @@ def declarations(text, readme, draft, rel):
     for line in text.splitlines():
         # Only reserved standalone declarations, not mentions in requirements or prose.
         plain = re.sub(r"^[-*+]\s+", "", line.strip()).replace("**", "").replace("__", "")
+        cells = [cell.strip().strip("`").strip() for cell in plain.strip("|").split("|")]
+        table = len(cells) >= 2
+        if table:
+            plain = cells[0]
+            if not STAGE_FIELD.match(plain) and not RESULT.fullmatch(plain):
+                plain = plain.rstrip(":：") + ": " + cells[1]
         if STAGE_FIELD.match(plain):
-            require(readme and re.match(r"^Current Stage[ \t]*[:：]", line.strip(), re.I),
+            require(not table and readme and re.match(r"^Current Stage[ \t]*[:：]", line.strip(), re.I),
                     f"second stage owner {rel}")
         if draft:
             require(not RESULT.fullmatch(plain), f"premature result {rel}")

@@ -21,25 +21,44 @@ def load_basis(path, scope, read, emit):
     if data["target"] != scope["target"]:
         emit("FAIL", "basis", "decision bound to another target or revision")
         return {}
-    require(data["sources"], "missing upstream records")
-    for row in data["sources"]:
-        source = Path(row["file"])
-        require(row["location"].strip() and (isinstance(path, dict) or not source.samefile(path))
-                and digest(source) == row["sha256"], "unverified upstream location or hash")
-        if row.get("format") == "decision-v1":
-            upstream = read(source)
-            if "devices" in upstream or "devices" in data:
-                with evidence(emit, "upstream devices"):
-                    expected = upstream.get("devices", {})
-                    declared = data.get("devices", {})
-                    for ref in sorted(expected.keys() | declared.keys()):
-                        with evidence(emit, f"{ref} decision vs upstream"):
-                            compare_device(ref, expected[ref], declared[ref], "decision vs upstream", emit)
-            for key in ("rules", "routes", "intent", "mechanical", "conditions", "loads"):
-                if key in upstream and data.get(key) != upstream[key]:
-                    emit("FAIL", key, "decision differs from upstream")
+    sources = data["sources"]
+    require(isinstance(sources, list) and sources, "missing upstream records")
+    verified = 0
+    documented = set()
+    for index, row in enumerate(sources):
+        with evidence(emit, f"source[{index}]"):
+            documented.update(check_source(row, path, data, read, emit))
+            verified += 1
+    require(verified, "no verified upstream records")
     emit("REVIEW", "basis", f"{data['decision']}: verify source independence and applicability")
+    if verified < len(sources):
+        emit("UNVERIFIED", "basis", "partial provenance; retain discrepancies, not qualification")
+        # An unrelated surviving file must not authenticate the missing decision.
+        # Keep comparisons against documented sections, never infer batch identity.
+        data = {key: data[key] for key in documented if key in data}
     return data
+
+
+def check_source(row, path, data, read, emit):
+    source = Path(row["file"])
+    require(row["location"].strip() and (isinstance(path, dict) or not source.samefile(path))
+            and digest(source) == row["sha256"], "unverified upstream location or hash")
+    if row.get("format") == "decision-v1":
+        upstream = read(source)
+        require(isinstance(upstream, dict) and upstream, "invalid decision-v1")
+        if "devices" in upstream or "devices" in data:
+            with evidence(emit, "upstream devices"):
+                expected = upstream.get("devices", {})
+                declared = data.get("devices", {})
+                for ref in sorted(expected.keys() | declared.keys()):
+                    with evidence(emit, f"{ref} decision vs upstream"):
+                        compare_device(ref, expected[ref], declared[ref], "decision vs upstream", emit)
+        sections = {"rules", "routes", "intent", "mechanical", "conditions", "loads"}
+        for key in sorted(sections):
+            if key in upstream and data.get(key) != upstream[key]:
+                emit("FAIL", key, "decision differs from upstream")
+        return upstream.keys() & (sections | {"devices"})
+    return set()
 
 
 def compare_requirements(data, scope, basis, emit):

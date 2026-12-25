@@ -84,7 +84,7 @@ Transaction 包含以下步骤：
 
 1. 验证 published release tag 精确指向 `SHA-X`；
 2. 验证 Project 已经使用同一 `SHA-X`；
-3. 只把 `Framework Release` 更新为正式 release identifier，保持 `Framework Commit` 不变；
+3. 保持 `Framework Commit` 与初始化来源不变，更新当前 `Framework Release`。结构 2 同步使用同一提交按正式版本导出的快照和对应可信清单摘要，保留原快照供恢复；
 4. 对上述 final intended binding + files 组合运行 Project Validator；
 5. 核对 diff 后提交、推送；
 6. 验证 remote commit / repository state 并报告 `DONE`。
@@ -159,7 +159,7 @@ Gate 1.5 authorization 由 [Workflow](08_Project_Workflow.md) 与 [Project Initi
 
 每次 adoption 必须记录 target Release + immutable Commit、old → new impact、受影响 Project 文件、validator / compatibility evidence 与 rollback / recovery plan。使用现有 Project Contract 管理动态状态，不建立新 schema：
 
-- 根 `README.md` 维护 `Current Project Stage`，并可在有用时提供简洁的当前 lifecycle summary；
+- 根 `README.md` 只声明一次当前阶段。结构 2 用 `Current Stage`，结构 1 按旧绑定使用 `Current Project Stage`。迁移时替换字段，不并列保留；
 - `FRAMEWORK.md` 维护当前 Framework binding、`Initialization Status` 与 initialization provenance；
 - `requirements.md`、`block_diagram.md`、`design_notes.md`、`references.md` 只维护 Project Facts / Baseline，避免重复 Gate、Migration 或 Authority 动态状态。
 

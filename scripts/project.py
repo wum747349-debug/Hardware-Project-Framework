@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from snapshot import ROOT, require, verify
-from validate_project_repository import TEMPLATE, REQUIRED, validate, field
+from validate_project_repository import TEMPLATE, REQUIRED, validate, field, replace_field
 
 
 def create(root, meta, name, revision, eda, requirements):
@@ -29,18 +29,20 @@ def transition(root, meta, identity, to, action, ready, authorized, next_step):
         return "NOT READY"
     if not authorized:
         return "READY" if ready else "NOT READY"
-    require(next_step.strip() and "\n" not in next_step, "next step")
+    require(next_step.strip() and len(next_step.splitlines()) == 1, "next step")
+    next_step = next_step.strip()
     files = [root / "README.md", root / "FRAMEWORK.md"]
     old = {p: p.read_bytes() for p in files}
     text = files[0].read_text("utf8")
-    text = text.replace(f"Current Stage: Stage {n}", f"Current Stage: Stage {to}")
-    text = text.replace("Next: " + field(text, "Next"), "Next: " + next_step)
+    text = replace_field(text, "Current Stage", f"Stage {to}")
+    text = replace_field(text, "Next", next_step)
     try:
         files[0].write_text(text, "utf8", newline="\n")
         if initial:
-            files[1].write_bytes(old[files[1]].replace(b"Initialization Status: Bootstrap Draft",
-                                                       b"Initialization Status: Initialized"))
+            binding = replace_field(files[1].read_text("utf8"), "Initialization Status", "Initialized")
+            files[1].write_text(binding, "utf8", newline="\n")
         require(validate(root, meta, identity) == (to, "Initialized"), "final state")
+        require(field(files[0].read_text("utf8"), "Next") == next_step, "final next step")
     except Exception:
         for p in files:
             p.write_bytes(old[p])

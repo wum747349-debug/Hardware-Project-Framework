@@ -1,14 +1,14 @@
 # PCB Release Checklist
 
 > 文档状态：当前有效
-> 适用阶段：阶段 7：PCB 审查阶段
+> 适用阶段：Stage 7 制造准备与放行审查
 > 适用对象：待 PCB Release Review / Manufacturing Preparation 的项目和硬件版本
 > 最后核对依据：exact release candidate、实际 Final Full Batch DRC 结果、实际 manufacturing-data path 与最终制造解读
 
 ## 使用说明
 
 - 将适用检查及结果记录到当前 Project `docs/pcb_review.md`。
-- `状态` 使用：`待核对`、`已确认`、`不通过`、`不适用`、`已豁免`；`不适用` 和 `已豁免` 必须说明依据、风险和批准记录。
+- `状态` 使用：`待核对`、`已确认`、`不通过`、`不适用`、`已豁免`；客观不适用项记录范围和理由，无需另批。缺证不能当作不适用。实际违规豁免须有技术依据、风险说明和用户批准记录。
 - 方法、evidence readiness、waiver、增量复审与输出格式见 [PCB Release Skill](../.agents/skills/hardware-manufacturing-review/SKILL.md)；项目专属范围与持久化按 [AI Context Guide](../docs/AI_Context_Guide.md) 执行。
 - 清单完成率不能自动推导制造放行，必须填写显式 Manufacturing Release Decision。
 
@@ -86,8 +86,8 @@
 ## 8. Findings / Waivers
 
 - [ ] Findings / waivers 的对象、影响与风险、技术依据、动作 / 验证、批准与状态可追溯。
-- [ ] 修改后已刷新适用输出、重跑 Final Full Batch DRC 并复审受影响的 manufacturing interpretation。
-- [ ] 影响 placement、routing、via topology、copper 或 critical return/reference geometry 的 delta 已完成 scoped B3 upstream re-review；其他范围未机械重审。
+- [ ] 按[阶段衔接](../docs/08_Project_Workflow.md)确认最终重铺、规则、范围与工艺条件。同版完整结果有效时直接引用。仅改订单或重新导出时复核受影响的工艺和制造数据，确认未影响设计和生效规则后沿用 DRC。PCB 或生效规则变化、原结果失效或覆盖不足时，刷新受影响输出，在最终候选重新执行完整适用 DRC。
+- [ ] 涉及布局、走线、过孔、铜或关键回流变化时，已按影响复核 Stage 6 的相关对象和邻网。连续授权内无需重复请示。
 
 ## 9. Manufacturing Release Decision
 

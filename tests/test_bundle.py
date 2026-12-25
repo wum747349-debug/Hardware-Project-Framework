@@ -30,6 +30,47 @@ class Bundle(TestCase):
         self.data["safety"][0]["observed"] = [4, 5]
         self.assertTrue({"FAIL", "UNVERIFIED"} <= {r["status"] for r in self.rows()})
 
+    def test_bad_sibling_does_not_hide_frozen_conflicts(self):
+        source, = self.basis["sources"]
+        self.basis["devices"]["J1"]["part"] = "CONFLICT"
+
+        def failures(rows):
+            return sorted((r["object"], r["detail"]) for r in rows if r["status"] == "FAIL")
+
+        expected = failures(self.rows())
+        self.assertEqual(6, len(expected))  # upstream, three declarations, two native views
+        broken = self.root / "broken.json"
+        broken.write_text("{", encoding="utf8")
+        for bad in (None, dict(source, file=str(self.root / "missing")),
+                    dict(source, sha256="0" * 64), dict(source, file=str(broken), sha256=digest(broken))):
+            for sources in ([bad, source], [source, bad]):
+                with self.subTest(sources=sources):
+                    self.basis["sources"] = sources
+                    rows = self.rows()
+                    self.assertEqual(expected, failures(rows))
+                    self.assertTrue(any(r["status"] == "UNVERIFIED" and r["object"].startswith("source[")
+                                        for r in rows))
+        self.basis["sources"] = [None, dict(source, sha256="0" * 64)]
+        rows = self.rows()
+        self.assertFalse(failures(rows))
+        self.assertIn("no verified upstream", str(rows))
+
+    def test_unrelated_source_does_not_restore_missing_decision(self):
+        src = self.basis["sources"][0]
+        self.basis["devices"]["J1"]["part"] = "CONFLICT"
+        self.basis["sources"] = [dict(src, sha256="0" * 64), dict(src, format="document")]
+        rows = self.rows()
+        self.assertFalse(any(r["status"] == "FAIL" for r in rows))
+        self.assertIn("no independently frozen devices", str(rows))
+
+    def test_missing_cam_does_not_hide_design_failure(self):
+        del self.data["copper"]["archive"]
+        self.data["safety"][0]["observed"] = [4, 5]
+        rows = self.rows()
+        self.assertTrue(any(r["status"] == "UNVERIFIED" and r["section"] == "coverage"
+                            and r["object"] == "copper" for r in rows))
+        self.assertTrue(any(r["status"] == "FAIL" and r["section"] == "safety" for r in rows))
+
     def test_common_wrong_pin(self):
         for view in ("pcb", "schematic", "intent"):
             for pin in self.data["pins"][view]:
