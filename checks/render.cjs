@@ -71,10 +71,11 @@ async function previewDiagnostics(fresh, delivered, png) {
       const image = require('sharp')(bytes, {limitInputPixels: 24e6})
       const {format, width, height} = await image.metadata()
       if (format !== 'png') throw Error('expected PNG')
-      if (width !== expected.info.width || height !== expected.info.height ||
-          !(await image.toColourspace('srgb').ensureAlpha().raw().toBuffer()).equals(expected.data)) {
-        differences.push('PNG differs from current rendering')
-      }
+      const resized = width !== expected.info.width || height !== expected.info.height
+      if (resized) differences.push('PNG differs from current rendering (dimensions)')
+      // A readable header does not guarantee a complete image. Retain both findings.
+      const pixels = await image.toColourspace('srgb').ensureAlpha().raw().toBuffer()
+      if (!resized && !pixels.equals(expected.data)) differences.push('PNG differs from current rendering')
     } catch (e) { errors.push('PNG: ' + e.message) }
   }
   return {differences, errors}
