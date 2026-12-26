@@ -49,26 +49,42 @@ function raster(svg) {
 }
 
 // Caller regenerates the reference from the current design, outside the delivery tree.
-async function checkPreview(fresh, delivered, png) {
+async function previewDiagnostics(fresh, delivered, png) {
   const a = await fs.stat(fresh, {bigint: true})
-  const b = await fs.stat(delivered, {bigint: true})
-  if (a.dev === b.dev && a.ino === b.ino) throw Error('need a separate regenerated SVG')
   const source = await fs.readFile(fresh, 'utf8')
   trustedSheet(source)
-  const actual = await fs.readFile(delivered, 'utf8')
-  if (source.replace(/\r\n/g, '\n') !== actual.replace(/\r\n/g, '\n')) {
-    return 'SVG differs from regenerated drawing'
-  }
-  if (png) {
-    const expected = await raster(actual).ensureAlpha().raw().toBuffer({resolveWithObject: true})
-    const image = require('sharp')(await fs.readFile(png), {limitInputPixels: 24e6})
-    const {format, width, height} = await image.metadata()
-    if (format !== 'png' || width !== expected.info.width || height !== expected.info.height ||
-        !(await image.toColourspace('srgb').ensureAlpha().raw().toBuffer()).equals(expected.data)) {
-      return 'PNG differs from current rendering'
+  const differences = [], errors = []
+  try {
+    const b = await fs.stat(delivered, {bigint: true})
+    if (a.dev === b.dev && a.ino === b.ino) throw Error('need a separate regenerated SVG')
+    const actual = await fs.readFile(delivered, 'utf8')
+    if (source.replace(/\r\n/g, '\n') !== actual.replace(/\r\n/g, '\n')) {
+      differences.push('SVG differs from regenerated drawing')
     }
+  } catch (e) { errors.push('SVG: ' + e.message) }
+
+  // The two delivery files can drift independently. Neither is the other's reference.
+  if (png !== undefined) {
+    try {
+      const bytes = await fs.readFile(png)
+      const expected = await raster(source).ensureAlpha().raw().toBuffer({resolveWithObject: true})
+      const image = require('sharp')(bytes, {limitInputPixels: 24e6})
+      const {format, width, height} = await image.metadata()
+      if (format !== 'png') throw Error('expected PNG')
+      if (width !== expected.info.width || height !== expected.info.height ||
+          !(await image.toColourspace('srgb').ensureAlpha().raw().toBuffer()).equals(expected.data)) {
+        differences.push('PNG differs from current rendering')
+      }
+    } catch (e) { errors.push('PNG: ' + e.message) }
   }
-  return null
+  return {differences, errors}
+}
+
+// Keep the original null / difference / exception interface for programmatic callers.
+async function checkPreview(fresh, delivered, png) {
+  const {differences, errors} = await previewDiagnostics(fresh, delivered, png)
+  if (errors.length) throw Error([...errors, ...differences].join('\n'))
+  return differences.join('\n') || null
 }
 
 async function renderPreview(input, output, keepSource = false) {
@@ -114,11 +130,12 @@ module.exports = {trustedSheet, textLayers, intersections, renderPreview, checkP
 async function main(args) {
   if (args[0] === '--check') {
     if (args.length !== 3 && args.length !== 4) throw Error('usage: --check fresh.svg delivered.svg [delivered.png]')
-    const difference = await checkPreview(...args.slice(1))
-    if (difference) {
-      console.log('REVIEW', difference)
-      process.exitCode = 3
-    } else console.log('INFO supplied previews match regeneration')
+    const {differences, errors} = await previewDiagnostics(...args.slice(1))
+    for (const issue of differences) console.log('REVIEW', issue)
+    for (const error of errors) console.error('UNVERIFIED', error)
+    if (errors.length) process.exitCode = 1
+    else if (differences.length) process.exitCode = 3
+    else console.log('INFO supplied previews match regeneration')
     return
   }
   if (args.length > 3 || (args.length === 3 && args[2] !== '--keep-source')) {

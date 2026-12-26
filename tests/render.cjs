@@ -31,6 +31,15 @@ async function rasterTest() {
   const snapshot = path.join(tmp, 'first')
   const kept = path.join(snapshot, 'source.svg'), image = path.join(snapshot, 'preview.png')
   const fresh = path.join(tmp, 'fresh.svg')
+  const missing = path.join(tmp, 'missing.png')
+  function diagnose(svg, png, status, expected) {
+    const result = require('node:child_process').spawnSync(process.execPath,
+      [require.resolve('../checks/render.cjs'), '--check', fresh, svg, png], {encoding: 'utf8'})
+    const lines = (result.stdout + result.stderr).trim().split(/\r?\n/)
+    assert.equal(result.status, status, lines.join('\n'))
+    assert.equal(lines.length, expected.length)
+    for (const prefix of expected) assert.ok(lines.some(line => line.startsWith(prefix)), lines)
+  }
   try {
     await fs.writeFile(input, sample + '\r\n')
     await fs.writeFile(fresh, sample + '\n')
@@ -40,6 +49,8 @@ async function rasterTest() {
       await fs.writeFile(fresh, changed + '\n')
       assert.match(await checkPreview(fresh, input), /SVG differs/)
     }
+    diagnose(input, missing, 1, ['REVIEW SVG', 'UNVERIFIED PNG'])
+    await assert.rejects(checkPreview(fresh, input, missing), /PNG:[\s\S]*SVG differs/)
     console.log('PASS stale text and non-copper geometry')
     try { require.resolve('sharp') } catch { console.log('SKIP optional sharp rendering'); return }
     const result = await renderPreview(input, snapshot, true)
@@ -50,6 +61,14 @@ async function rasterTest() {
     assert.equal(await checkPreview(fresh, kept, image), null)
     await renderPreview(input, out)
     assert.match(await checkPreview(fresh, kept, out), /PNG differs/)
+    diagnose(kept, image, 0, ['INFO'])
+    diagnose(input, image, 3, ['REVIEW SVG'])
+    diagnose(kept, out, 3, ['REVIEW PNG'])
+    diagnose(input, out, 3, ['REVIEW SVG', 'REVIEW PNG'])
+    diagnose(missing, out, 1, ['UNVERIFIED SVG', 'REVIEW PNG'])
+    diagnose(input, input, 1, ['REVIEW SVG', 'UNVERIFIED PNG'])
+    await fs.writeFile(out, 'broken')
+    diagnose(input, out, 1, ['REVIEW SVG', 'UNVERIFIED PNG'])
     assert.equal(result.measured, 3)
     assert.deepEqual(result.pairs, [['1 R1','2 X']])
     await assert.rejects(renderPreview(input, out), {code: 'EEXIST'})

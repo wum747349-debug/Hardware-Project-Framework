@@ -17,15 +17,45 @@ def overlap(boxes, emit):
 
 def silk_clearance(name, ink, openings, emit, *, minimum=None, preferred=None):
     """Measure actual strokes against same-side mask openings. Limits come from the project."""
+    from collections.abc import Mapping
+    from shapely import MultiPolygon, Polygon
     from .preview import geometry_evidence, polygon_union
 
+    incomplete = False
+
+    def usable(items, label):
+        if isinstance(items, (Polygon, MultiPolygon)):
+            items = [] if items.is_empty else [items]
+        require(not isinstance(items, (str, bytes, Mapping)), f"{label} needs polygon geometry")
+        valid = []
+
+        def collect(item, key):
+            nonlocal incomplete
+            if isinstance(item, MultiPolygon) and not item.is_empty:
+                if not item.is_valid:
+                    emit("UNVERIFIED", key, f"invalid {label} multipolygon")
+                    incomplete = True
+                for index, part in enumerate(item.geoms):
+                    collect(part, f"{key}[{index}]")
+                return
+            # An invalid outline must not discard other, independently usable outlines.
+            with geometry_evidence(emit, key):
+                valid.append(polygon_union([item], label))
+                return
+            incomplete = True
+
+        for index, item in enumerate(items):
+            collect(item, f"{name}/{label}[{index}]")
+        return polygon_union(valid, label)
+
     with geometry_evidence(emit, name):
-        strokes = polygon_union(ink, "silk")
-        require(not strokes.is_empty, "missing printed strokes")
+        strokes = usable(ink, "silk")
         require(openings is not None, "missing mask openings")
-        windows = polygon_union(openings, "mask")
-        if windows.is_empty:
-            emit("INFO", name, "no declared openings on this side")
+        windows = usable(openings, "mask")
+        if strokes.is_empty or windows.is_empty:
+            if not incomplete:
+                require(not strokes.is_empty, "missing printed strokes")
+                emit("INFO", name, "no declared openings on this side")
             return
         gap = strokes.distance(windows)
         detail = f"silk to opening {gap:.6g} mm"
@@ -39,7 +69,7 @@ def silk_clearance(name, ink, openings, emit, *, minimum=None, preferred=None):
             return
         if preferred is not None and gap + 1e-9 < number(preferred, zero=True):
             emit("REVIEW", name, f"{detail} below preference {preferred}")
-        elif minimum is not None:
+        elif minimum is not None and not incomplete:
             emit("INFO", name, detail)
 
 

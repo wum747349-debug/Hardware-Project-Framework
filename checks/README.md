@@ -25,10 +25,10 @@ python -B -m checks ../job/manifest.json --full ../job/scope.json --basis ../job
 
 ## 出图自检
 
-- [SVG 渲染](render.cjs)仅供受控本地图纸。在快照根执行 `node checks/render.cjs <源.svg> <新图.png>`，输出到快照外。需已有可用的 sharp。按实际渲染包围盒提示文字重叠和同排易连读的相邻标注。相对字高仅用于筛查，AI 复读处置 REVIEW 和 UNVERIFIED，不用作工艺限值。复杂变换、字形替代和文字与导线等相交需另查。无此依赖时可用现有渲染器或原生视图，无需为此安装工具。
+- [SVG 渲染](render.cjs)仅供受控本地图纸。在快照根执行 `node checks/render.cjs <源.svg> <新图.png>`，输出到快照外。需已有可用的 sharp。按实际渲染包围盒提示文字重叠和同排易连读的相邻标注。相对字高仅用于筛查，AI 复读处置 REVIEW 和 UNVERIFIED，不用作工艺限值。复杂变换、字形替代和文字与导线等相交需另查。普通渲染成功退出只表示已生成图片，仍需读取诊断。无此依赖时可用现有渲染器或原生视图，无需为此安装工具。
 - 需对照首版且无现成历史时，改用 `node checks/render.cjs <源.svg> <项目内隔离区的新目录> --keep-source`，一次生成 source.svg 和 preview.png，拒绝覆盖。关联原始设计版本。渲染失败仍可保留源，不能把缺图算作已读图。
-- 对可确定重生成的图，用 `node checks/render.cjs --check <从当前设计另生成的.svg> <交付.svg> [交付.png]` 只读比较整张 SVG（仅归一 CRLF），可选在相同 sharp 环境按像素核 PNG。SVG 单独比较无需 sharp。差异返回 REVIEW（3），定位过期输出或环境、元数据差异后复核。输入错误或依赖缺失返回 1 并提示 UNVERIFIED。不能用交付图的副本代替重生成。
-- 已有同面矢量几何时，可用 `checks.probes.silk_clearance(name, ink, openings, emit, minimum=硬限, preferred=目标)` 核实际字形与开窗净距（mm，Shapely 多边形）。压窗或低于硬限报 FAIL，单独偏离目标报 REVIEW。目标可省略，开窗未知用 None，确认无开窗用空列表。按项目另核字高、笔画、字隙、裁切及操作含义。
+- 对可确定重生成的图，用 `node checks/render.cjs --check <从当前设计另生成的.svg> <交付.svg> [交付.png]` 只读比较整张 SVG（仅归一 CRLF），可选在相同 sharp 环境按像素核 PNG。SVG 单独比较无需 sharp。两份交付图分别以重生成源为准，逐项报告。差异返回 REVIEW（3），定位过期输出或环境、元数据差异后复核。输入错误或依赖缺失返回 1 并提示 UNVERIFIED，同时保留其他已检出的差异。不能用交付图的副本代替重生成。
+- 已有同面矢量几何时，可用 `checks.probes.silk_clearance(name, ink, openings, emit, minimum=硬限, preferred=目标)` 核实际字形与开窗净距（mm，Shapely 多边形）。压窗或低于硬限报 FAIL，单独偏离目标报 REVIEW。目标可省略，开窗未知用 None，确认无开窗用空列表。坏字形或坏开窗按索引报 UNVERIFIED，仍检查有效对象并保留已知违规。部分数据不能证明整体满足净距。按项目另核字高、笔画、字隙、裁切及操作含义。
 - [铜形核对](preview.py)采用同一坐标系的 Shapely 二维多边形，单位 mm。source 和 drawn 都是层名到几何或几何列表的映射。source 独立给出应画各层的焊盘、走线、铜区，drawn 取真实送绘几何。holes 为贯通孔槽轮廓列表，已知无孔传空列表，未知传 None。盲埋孔需按适用层分别调用。缺层留待补证，确认空层显式给空列表。
 
 ~~~python

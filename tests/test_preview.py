@@ -93,6 +93,33 @@ class PreviewChecks(unittest.TestCase):
         self.assertEqual(statuses(1.5, None, minimum=.5), ["UNVERIFIED"])
         self.assertEqual(statuses(1.5, [], minimum=.5), ["INFO"])
 
+    def test_silk_preserves_conflicts_with_damaged_geometry(self):
+        from shapely import MultiPolygon
+
+        bad = Polygon([(0, 0), (2, 2), (2, 0), (0, 2)])
+        ink = box(0, 0, 1, 1)
+        for left in (.7, 1.1, 1.25):
+            window = box(left, 0, 2, 1)
+            expected = ["UNVERIFIED"] + (["FAIL"] if left < 1.25 else [])
+            group = MultiPolygon([window, bad])
+            for mixed in ([window, bad], [bad, window], group, [group]):
+                for strokes, openings in ((ink, mixed), (mixed, ink)):
+                    with self.subTest(left=left, strokes=strokes, openings=openings):
+                        rows = []
+                        silk_clearance("legend", strokes, openings,
+                                       lambda status, *_: rows.append(status), minimum=.25)
+                        self.assertCountEqual(set(rows), expected)
+                        self.assertEqual(rows.count("FAIL"), expected.count("FAIL"))
+
+    def test_silk_invalid_inventory_is_not_an_empty_side(self):
+        for ink, windows in ((self.pad, [None]), ([None], self.pad), ([None], []),
+                             ([None], [None]), ([], self.pad), (self.pad, {})):
+            rows = []
+            silk_clearance("legend", ink, windows, lambda *row: rows.append(row), minimum=.25)
+            self.assertEqual({r[0] for r in rows}, {"UNVERIFIED"})
+            if ink == [None] and windows == [None]:
+                self.assertEqual([r[1] for r in rows], ["legend/silk[0]", "legend/mask[0]"])
+
     def test_area_tolerance_is_explicit(self):
         extra = box(1, -1, 1.0001, 1)
         source = {"top": self.pad}
