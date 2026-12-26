@@ -3,6 +3,7 @@ import unittest
 from shapely import LineString, Point, Polygon, box
 
 from checks.preview import copper_for_layer, inspect
+from checks.probes import silk_clearance
 
 
 class PreviewChecks(unittest.TestCase):
@@ -76,6 +77,21 @@ class PreviewChecks(unittest.TestCase):
         self.assertEqual([row[:2] for row in rows],
                          [("UNVERIFIED", "drills"), ("FAIL", "bottom")])
         self.assertIn("extra copper", rows[1][2])
+
+    def test_silk_uses_project_minimum_and_separate_preference(self):
+        def statuses(x, windows=self.pad, **limits):
+            rows = []
+            silk_clearance("legend", box(x, 0, x + 1, 1), windows,
+                           lambda status, *_: rows.append(status), **limits)
+            return rows
+
+        self.assertEqual(statuses(1.5, minimum=.5), ["INFO"])
+        self.assertEqual(statuses(1.5, minimum=.5, preferred=.6), ["REVIEW"])
+        self.assertEqual(statuses(1.5, minimum=.6), ["FAIL"])
+        self.assertEqual(statuses(.9), ["FAIL"])
+        self.assertEqual(statuses(1.5), ["UNVERIFIED"])
+        self.assertEqual(statuses(1.5, None, minimum=.5), ["UNVERIFIED"])
+        self.assertEqual(statuses(1.5, [], minimum=.5), ["INFO"])
 
     def test_area_tolerance_is_explicit(self):
         extra = box(1, -1, 1.0001, 1)

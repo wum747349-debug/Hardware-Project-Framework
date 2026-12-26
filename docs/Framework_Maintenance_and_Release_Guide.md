@@ -59,6 +59,12 @@ Optional Publication
 
 GitHub Issues 维护尚未完成且值得跟踪的改进需求，不要求每个普通文档修正都先建 Issue；本 Guide 维护稳定流程；Changelog 记录已实施并纳入发布的 release-level changes；Git commit / tag / Release 分别证明实际实现和发布身份。Workspace-Hub 只提供导航，不成为 Framework contract、current state、backlog 或 release identity 的第二权威源。
 
+### 隔离评估时的取证
+
+仅用于已授权的独立评估。冻结候选提交、工具环境、范围和评价方式。从该提交导出并校验快照，核对执行目录外引用、父级指令、自动发现、历史与其他上下文的可达性。使用新上下文、独立项目和适用的独立私有工程。无法隔离的渠道与实际介入分开记录，受泄露影响的能力不计盲测成绩。评估配置和评价标准留在执行快照外。
+
+首次出图前启用留存，优先用现有版本历史或随生成保存原件，覆盖源版本、整页和可复读局部。尽量自然保留首次完整工程 F0，以首次自主交付 F1 为主评价版本。允许其间自主返工，保留首个问题及复验差异。外部提示或人工变更前封存当时结果，后续版本不覆盖首交。缺失的首版如实留缺。独审先读原始委托与成果，再对照自验和介入。普通项目不增加封存或审批步骤。
+
 ## 2. Release Assessment
 
 Release Assessment 在一次评估中回答：`Patch / Minor / Major?`、`target version?`、`RC required?`。它合并高层表达，不删除 Change Classification、Semantic Versioning 或 risk assessment 的安全检查。

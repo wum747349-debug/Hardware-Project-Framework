@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const path = require('node:path')
 const os = require('node:os')
-const {trustedSheet, textLayers, intersections, renderPreview} = require('../checks/render.cjs')
+const {trustedSheet, textLayers, intersections, renderPreview, checkPreview} = require('../checks/render.cjs')
 const sample = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 80"><rect width="200" height="80" fill="white"/><g font-size="18"><text x="8" y="30">R1</text><text x="9" y="30">X</text><text x="120" y="60">Y</text></g></svg>'
 assert.throws(() => trustedSheet('<svg><image href="file:///data"/></svg>'))
 assert.throws(() => trustedSheet('<svg><path fill="url(http://example.com/data)"/></svg>'))
@@ -16,21 +16,47 @@ assert.equal(textLayers(sample.replace('R1', '<tspan>R1</tspan>')).length, 0)
 const base = {x: 0, y: 0, right: 20, bottom: 10, name: 'a'}
 assert.deepEqual(intersections([base, {...base, x: 19, name: 'b'}]), [['a','b']])
 assert.deepEqual(intersections([base, {...base, x: 20, right: 30}]), [])
-console.log('PASS SVG selection and bounds')
+const next = {...base, name: 'b', x: 21, right: 31}
+for (const [box, expected] of [[next, [['a', 'b']]], [{...next, x: 24}, []],
+                              [{...next, y: 9, bottom: 19}, []], [{...next, x: 19}, []]]) {
+  const nearby = []
+  intersections([base, box], nearby)
+  assert.deepEqual(nearby, expected)
+}
+console.log('PASS SVG selection, bounds and adjacent labels')
 
 async function rasterTest() {
-  try { require.resolve('sharp') } catch { console.log('SKIP optional sharp rendering'); return }
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'hpf-render-'))
   const input = path.join(tmp, 'test.svg'), out = path.join(tmp, 'out.png')
+  const snapshot = path.join(tmp, 'first')
+  const kept = path.join(snapshot, 'source.svg'), image = path.join(snapshot, 'preview.png')
+  const fresh = path.join(tmp, 'fresh.svg')
   try {
-    await fs.writeFile(input, sample)
-    const result = await renderPreview(input, out)
+    await fs.writeFile(input, sample + '\r\n')
+    await fs.writeFile(fresh, sample + '\n')
+    assert.equal(await checkPreview(fresh, input), null)
+    await assert.rejects(checkPreview(input, input), /separate regenerated/)
+    for (const changed of [sample.replace('R1', 'R2'), sample.replace('width="200"', 'width="199"')]) {
+      await fs.writeFile(fresh, changed + '\n')
+      assert.match(await checkPreview(fresh, input), /SVG differs/)
+    }
+    console.log('PASS stale text and non-copper geometry')
+    try { require.resolve('sharp') } catch { console.log('SKIP optional sharp rendering'); return }
+    const result = await renderPreview(input, snapshot, true)
+    await assert.rejects(renderPreview(input, snapshot, true), {code: 'EEXIST'})
+    await fs.writeFile(input, sample.replace('R1', 'R2'))
+    assert.equal(await fs.readFile(kept, 'utf8'), sample + '\r\n')
+    await fs.writeFile(fresh, sample + '\n')
+    assert.equal(await checkPreview(fresh, kept, image), null)
+    await renderPreview(input, out)
+    assert.match(await checkPreview(fresh, kept, out), /PNG differs/)
     assert.equal(result.measured, 3)
     assert.deepEqual(result.pairs, [['1 R1','2 X']])
     await assert.rejects(renderPreview(input, out), {code: 'EEXIST'})
     console.log('PASS raster overlap and overwrite protection')
   } finally {
-    for (const file of [input,out]) await fs.rm(file,{force:true})
+    for (const file of [input, out, fresh, kept, image]) await fs.rm(file, {force: true})
+    await fs.rmdir(snapshot).catch(e => { if (e.code !== 'ENOENT') throw e })
     await fs.rmdir(tmp)
   }
 }

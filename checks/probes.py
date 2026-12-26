@@ -15,6 +15,34 @@ def overlap(boxes, emit):
                 emit("REVIEW", a, f"possible occlusion by {b} at {y}")
 
 
+def silk_clearance(name, ink, openings, emit, *, minimum=None, preferred=None):
+    """Measure actual strokes against same-side mask openings. Limits come from the project."""
+    from .preview import geometry_evidence, polygon_union
+
+    with geometry_evidence(emit, name):
+        strokes = polygon_union(ink, "silk")
+        require(not strokes.is_empty, "missing printed strokes")
+        require(openings is not None, "missing mask openings")
+        windows = polygon_union(openings, "mask")
+        if windows.is_empty:
+            emit("INFO", name, "no declared openings on this side")
+            return
+        gap = strokes.distance(windows)
+        detail = f"silk to opening {gap:.6g} mm"
+        if strokes.intersection(windows).area > 0:
+            emit("FAIL", name, "silk overlaps a mask opening")
+            return
+        if minimum is None:
+            emit("UNVERIFIED", name, f"{detail}, missing project minimum")
+        elif gap + 1e-9 < number(minimum, zero=True):
+            emit("FAIL", name, f"{detail} below minimum {minimum}")
+            return
+        if preferred is not None and gap + 1e-9 < number(preferred, zero=True):
+            emit("REVIEW", name, f"{detail} below preference {preferred}")
+        elif minimum is not None:
+            emit("INFO", name, detail)
+
+
 def crossings(sch, emit):
     """Interior hits are ambiguous. Electrical joins are checked separately."""
     pins = []

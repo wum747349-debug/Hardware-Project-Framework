@@ -26,24 +26,63 @@ function textLayers(svg) {
   })
 }
 
-function intersections(boxes) {
+function intersections(boxes, nearby = []) {
   const pairs = []
   boxes.forEach((a, i) => {
     for (const b of boxes.slice(i + 1)) {
       if (a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom) {
         pairs.push([a.name, b.name])
+      } else {
+        // Separate labels can read as one token. Relative to ink height, never a fab limit.
+        const gap = Math.max(a.x - b.right, b.x - a.right)
+        const shared = Math.min(a.bottom, b.bottom) - Math.max(a.y, b.y)
+        const height = Math.min(a.bottom - a.y, b.bottom - b.y)
+        if (shared >= 0.75 * height && gap >= 0 && gap < height / 5) nearby.push([a.name, b.name])
       }
     }
   })
   return pairs
 }
 
-async function renderPreview(input, output) {
-  const sharp = require('sharp')
-  if (!input || !output || !/\.png$/i.test(output)) throw Error('usage: render.cjs input.svg new.png')
+function raster(svg) {
+  return require('sharp')(Buffer.from(svg), {density: 144, limitInputPixels: 24e6})
+}
+
+// Caller regenerates the reference from the current design, outside the delivery tree.
+async function checkPreview(fresh, delivered, png) {
+  const a = await fs.stat(fresh, {bigint: true})
+  const b = await fs.stat(delivered, {bigint: true})
+  if (a.dev === b.dev && a.ino === b.ino) throw Error('need a separate regenerated SVG')
+  const source = await fs.readFile(fresh, 'utf8')
+  trustedSheet(source)
+  const actual = await fs.readFile(delivered, 'utf8')
+  if (source.replace(/\r\n/g, '\n') !== actual.replace(/\r\n/g, '\n')) {
+    return 'SVG differs from regenerated drawing'
+  }
+  if (png) {
+    const expected = await raster(actual).ensureAlpha().raw().toBuffer({resolveWithObject: true})
+    const image = require('sharp')(await fs.readFile(png), {limitInputPixels: 24e6})
+    const {format, width, height} = await image.metadata()
+    if (format !== 'png' || width !== expected.info.width || height !== expected.info.height ||
+        !(await image.toColourspace('srgb').ensureAlpha().raw().toBuffer()).equals(expected.data)) {
+      return 'PNG differs from current rendering'
+    }
+  }
+  return null
+}
+
+async function renderPreview(input, output, keepSource = false) {
+  if (!input || !output || (!keepSource && !/\.png$/i.test(output))) {
+    throw Error('usage: input.svg new.png or input.svg new-directory --keep-source')
+  }
   const source = await fs.readFile(input, 'utf8')
   trustedSheet(source)
-  const raster = svg => sharp(Buffer.from(svg), {density: 144, limitInputPixels: 24e6})
+  if (keepSource) {
+    const path = require('node:path')
+    await fs.mkdir(output)
+    await fs.writeFile(path.join(output, 'source.svg'), source, {flag: 'wx'})
+    output = path.join(output, 'preview.png')
+  }
   const {data, info} = await raster(source).png().toBuffer({resolveWithObject: true})
   await fs.writeFile(output, data, {flag: 'wx'})
   const boxes = [], issues = []
@@ -66,14 +105,32 @@ async function renderPreview(input, output) {
       boxes.push({name, x, y, right, bottom})
     } catch (e) { issues.push(name + ' ' + e.message) }
   }
-  return {width: info.width, height: info.height, measured: boxes.length, pairs: intersections(boxes), issues}
+  const nearby = []
+  const pairs = intersections(boxes, nearby)
+  return {width: info.width, height: info.height, measured: boxes.length, pairs, nearby, issues}
 }
 
-module.exports = {trustedSheet, textLayers, intersections, renderPreview}
+module.exports = {trustedSheet, textLayers, intersections, renderPreview, checkPreview}
+async function main(args) {
+  if (args[0] === '--check') {
+    if (args.length !== 3 && args.length !== 4) throw Error('usage: --check fresh.svg delivered.svg [delivered.png]')
+    const difference = await checkPreview(...args.slice(1))
+    if (difference) {
+      console.log('REVIEW', difference)
+      process.exitCode = 3
+    } else console.log('INFO supplied previews match regeneration')
+    return
+  }
+  if (args.length > 3 || (args.length === 3 && args[2] !== '--keep-source')) {
+    throw Error('usage: input.svg new.png or input.svg new-directory --keep-source')
+  }
+  const {width, height, measured, pairs, nearby, issues} = await renderPreview(args[0], args[1], args.length === 3)
+  console.log('INFO', width, height, 'text bounds', measured, 'inspect fonts, wires and final image')
+  for (const pair of pairs) console.log('REVIEW text overlap', JSON.stringify(pair))
+  for (const pair of nearby) console.log('REVIEW adjacent labels may read as one', JSON.stringify(pair))
+  for (const issue of issues) console.log('UNVERIFIED', issue)
+}
+
 if (require.main === module) {
-  renderPreview(...process.argv.slice(2)).then(({width, height, measured, pairs, issues}) => {
-    console.log('INFO', width, height, 'text bounds', measured, 'inspect fonts, wires and final image')
-    for (const pair of pairs) console.log('REVIEW text overlap', JSON.stringify(pair))
-    for (const issue of issues) console.log('UNVERIFIED', issue)
-  }).catch(e => { console.error('UNVERIFIED', e.message); process.exitCode = 1 })
+  main(process.argv.slice(2)).catch(e => { console.error('UNVERIFIED', e.message); process.exitCode = 1 })
 }
