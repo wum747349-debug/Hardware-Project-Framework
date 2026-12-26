@@ -1,3 +1,4 @@
+import json
 import sys
 import subprocess
 from pathlib import Path
@@ -7,6 +8,7 @@ from unittest import TestCase
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from project import create, transition
+from records import capture, directory, select_trial
 from snapshot import REPO, verify
 from validate_project_repository import validate, REQUIRED
 
@@ -177,6 +179,57 @@ class Structure(TestCase):
         self.assertEqual("Stage 2", transition(*self.args, 2, "advance", True, True, "核选型影响"))
         self.assertEqual(binding, (self.root / "FRAMEWORK.md").read_bytes())
         self.assertIn("失效", history.read_text("utf8"))
+
+    def test_transition_and_trial_observations(self):
+        records = directory(self.root)
+        transition(*self.args, 2, "initial", True, False, "")
+        transition(*self.args, 2, "initial", False, True, "")
+        self.assertFalse(records.exists())
+        transition(*self.args, 2, "initial", True, True, "选型")
+        event, = records.glob("*/event.json")
+        detail = json.loads(event.read_bytes())
+        self.assertEqual((detail["kind"], detail["stage"], detail["final_structure"]),
+                         ("initial", 2, "validated"))
+        with self.assertRaises(ValueError):
+            transition(*self.args, 3, "advance", True, True, "绘图")
+        self.assertEqual(list(records.glob("*/event.json")), [event])
+        (self.root / "docs/module_design").mkdir(parents=True)
+        (self.root / "docs/component_selection.md").write_text("选型", "utf8")
+        transition(*self.args, 3, "advance", True, True, "绘图")
+        model = self.root / "hardware/layout.json"
+        model.parent.mkdir()
+        measure = self.root / ".tools/result.txt"
+        model.write_bytes(b"pose A")
+        measure.write_bytes(b"blocked")
+        paths = [model, measure]
+        early = capture(*self.args, paths)
+        (self.root / "docs/module_design/input.md").write_text("模块", "utf8")
+        (model.parent / "source.json").write_bytes(b"source")
+        (model.parent / "bom.csv").write_bytes(b"bom")
+        with (self.root / "README.md").open("a", encoding="utf8") as out:
+            out.write("\nDesign Source: hardware/source.json\nBOM: hardware/bom.csv\n")
+        transition(*self.args, 4, "advance", True, True, "审图")
+        self.assertRaises(ValueError, capture, *self.args, paths)
+        (self.root / "docs/schematic_review.md").write_text("审查", "utf8")
+        transition(*self.args, 5, "advance", True, True, "布局")
+        self.assertRaises(ValueError, select_trial, *self.args, early)
+        self.assertRaises(ValueError, capture, *self.args, [model, self.root / "README.md"])
+        self.assertRaises(ValueError, capture, *self.args, [model, model])
+        rules = self.root / "docs/pcb_design_rules.md"
+        rules.write_bytes(b"rules")
+        first = capture(*self.args, paths)
+        model.write_bytes(b"pose B")
+        measure.write_bytes(b"new path")
+        other = capture(*self.args, paths)
+        self.assertEqual((records / first / "0").read_bytes(), b"pose A")
+        self.assertEqual((records / first / "1").read_bytes(), b"blocked")
+        chosen = select_trial(*self.args, other)
+        self.assertEqual(json.loads((records / chosen / "event.json").read_bytes())["trial"], other)
+        (records / first / "0").write_bytes(b"late change")
+        self.assertRaises(ValueError, select_trial, *self.args, first)
+        rules.write_bytes(b"changed")
+        self.assertRaises(ValueError, select_trial, *self.args, other)
+        self.assertEqual(validate(*self.args), (5, "Initialized"))
 
     def test_local_isolation(self):
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)

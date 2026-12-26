@@ -1,6 +1,6 @@
 # PCB 工程检查器与使用手册
 
-从仓库根目录运行。工具只读传入数据，输出到终端，不写历史报告，不连接云端。由执行者从项目现有资料和 EDA 回读构造本次输入，用户无需手工维护第二份设计。先按 [工程入口](../.agents/skills/pcb-engineering/SKILL.md) 确定适用检查。
+从仓库根目录运行。联合检查只读传入数据并输出到终端。离线预览工具按指定路径创建新图。均不连接云端。由执行者从项目现有资料和 EDA 回读构造本次输入，用户无需手工维护第二份设计。先按 [工程入口](../.agents/skills/pcb-engineering/SKILL.md) 确定适用检查。
 
 ## 本机与新检出
 
@@ -22,6 +22,20 @@ python -B -m checks ../job/manifest.json --full ../job/scope.json --basis ../job
 | 3 REVIEW | 需要工程复核，如标签跳转、回流截线或估算超预算 |
 
 多个状态并存时退出码按 1、2、3、0 优先，保留全部明细。INFO 为测量或范围。任何意外异常或程序终止都不能视为通过。检查器不证明输入真实，也不能代替真实 ERC、DRC、DFM、独审或实测。合成样例和工程证据必须分开。
+
+## 出图自检
+
+- [SVG 渲染](render.cjs)仅供受控本地图纸。在快照根执行 `node checks/render.cjs <源.svg> <新图.png>`，输出到快照外。需已有可用的 sharp。检查文字实际渲染包围盒，查看 REVIEW 和 UNVERIFIED，再打开最终图复读。复杂变换、字形替代和文字与导线等相交需另查。无此依赖时可用现有渲染器或原生视图，无需为此安装工具。
+- [铜形核对](preview.py)采用同一坐标系的 Shapely 二维多边形，单位 mm。source 和 drawn 都是层名到几何或几何列表的映射。source 独立给出应画各层的焊盘、走线、铜区，drawn 取真实送绘几何。holes 为贯通孔槽轮廓列表，已知无孔传空列表，未知传 None。盲埋孔需按适用层分别调用。缺层留待补证，确认空层显式给空列表。
+
+~~~python
+from checks.preview import copper_for_layer, inspect
+top = copper_for_layer(source["Top"], holes)
+# 将 top 交给绘图程序，再取实际送绘的各层几何 drawn。
+inspect(source, drawn, holes, print)
+~~~
+
+面积容差 area_tol_mm2 默认 0，若有量化误差按精度说明依据。比较只能判断传入铜形差异，不能证明渲染后孔芯、层别和比例正确。检查最终图及关键局部，勿用同一份预期数据冒充绘制回读。试布过程见[候选留证](../docs/Project_Initialization_Guide.md)。
 
 ## 工程依据与声明比较
 

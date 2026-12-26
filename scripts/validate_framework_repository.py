@@ -47,5 +47,5 @@ if __name__ == "__main__":
     contract()
     for command in ([sys.executable, "examples/reference_project_v1/scripts/validate_project_repository.py"],
                     [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"],
-                    ["node", "tests/read_placement.cjs"]):
+                    ["node", "tests/read_placement.cjs"], ["node", "tests/render.cjs"]):
         subprocess.run(command, check=True)

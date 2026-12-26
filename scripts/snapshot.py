@@ -12,7 +12,7 @@ PATHS = [
     "PROJECT_RULES.md", "docs/AI_Context_Guide.md", "docs/08_Project_Workflow.md",
     "docs/Project_Structure_Standard.md", "docs/Project_Initialization_Guide.md",
     ".agents/skills", "checklists", "checks", "references/toolchain.md",
-    "templates", "scripts/project.py", "scripts/snapshot.py", "scripts/validate_project_repository.py",
+    "templates", "scripts/project.py", "scripts/records.py", "scripts/snapshot.py", "scripts/validate_project_repository.py",
 ]
 
 
